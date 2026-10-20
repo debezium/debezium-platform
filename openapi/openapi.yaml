@@ -529,11 +529,13 @@ components:
         errorMessage:
           type: string
         activeSnapshotType:
-          $ref: "#/components/schemas/SnapshotType"
-          nullable: true
+          anyOf:
+          - $ref: "#/components/schemas/SnapshotType"
+          - type: "null"
         activeSnapshotStatus:
-          $ref: "#/components/schemas/SnapshotState"
-          nullable: true
+          anyOf:
+          - $ref: "#/components/schemas/SnapshotState"
+          - type: "null"
     PipelineStatus:
       type: string
       enum:
@@ -2239,8 +2241,3 @@ info:
   contact:
     name: Debezium
     url: https://github.com/debezium/debezium-platform
-servers:
-- url: http://localhost:8080
-  description: Auto generated value
-- url: http://0.0.0.0:8080
-  description: Auto generated value
