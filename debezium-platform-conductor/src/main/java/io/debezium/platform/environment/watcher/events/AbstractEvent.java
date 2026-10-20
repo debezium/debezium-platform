@@ -7,9 +7,9 @@ package io.debezium.platform.environment.watcher.events;
 
 import java.time.Instant;
 
-import com.fasterxml.jackson.databind.JsonNode;
-
 import io.debezium.outbox.quarkus.ExportedEvent;
+
+import tools.jackson.databind.JsonNode;
 
 public abstract class AbstractEvent
         implements ExportedEvent<String, JsonNode> {

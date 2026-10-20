@@ -143,6 +143,9 @@ destinations:
       timeout: 60
       
 quarkus:
+  arc:
+    # Blaze-Persistence's Jersey integration extends Jersey classes that are not on the classpath
+    exclude-types: com.blazebit.persistence.integration.jaxrs.jackson.jersey.**
   # TLS configuration of the Prometheus REST client, used when MONITORING_PROMETHEUS_URL is https.
   # As is, it trusts the JVM default CAs. To trust a private CA, point
   # QUARKUS_TLS_PROMETHEUS_TRUST_STORE_PEM_CERTS at its PEM file. The trust store cannot be
