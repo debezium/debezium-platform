@@ -642,10 +642,10 @@
   resolved "https://registry.yarnpkg.com/@oxc-project/types/-/types-0.156.0.tgz#00e35b1ead490d81b4c7fe1dbfe35fc55e89c5e6"
   integrity sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==
 
-"@patternfly/patternfly@^6.6.1":
-  version "6.6.1"
-  resolved "https://registry.yarnpkg.com/@patternfly/patternfly/-/patternfly-6.6.1.tgz#0b2022ba08f4821b255bfebe0da491cdab87ccbd"
-  integrity sha512-8P9C1TmFk5y5s2/1XVjmP9JmSyDXDiNBwPZewhPizULtqlaRu+Evljx/X1HTSFrCNY0qgI1uDKy+NXiorIniyA==
+"@patternfly/patternfly@^6.7.0":
+  version "6.7.0"
+  resolved "https://registry.yarnpkg.com/@patternfly/patternfly/-/patternfly-6.7.0.tgz#e4752a655a6dfbfbdf81cd80e59d274b8f01b5dc"
+  integrity sha512-jV7bPxypppPtZA1XaJOz/uZsrIy2TA6Av18PLqAbHpZXDtzyHmFUEk3Sl21dQXEJmlMqniOh5Pv/6PHmmamJ9w==
 
 "@patternfly/react-charts@^8.6.1":
   version "8.6.1"
