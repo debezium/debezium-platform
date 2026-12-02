@@ -35,6 +35,7 @@ import { useTranslation } from "react-i18next";
 import PageTour from "../../components/PageTour";
 import { Step } from "react-joyride";
 import { destinationsPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 const useDestinationPageTourSteps = (): Step[] => {
   const { t } = useTranslation("tour");
@@ -215,7 +216,8 @@ const Destinations: React.FunctionComponent = () => {
                           </ToolbarGroup>
                           <ToolbarItem>
                             <ToggleGroup aria-label="Icon variant toggle group">
-                              <Button
+                              <PermissionButton
+                                permission={["destination:write", "catalog:read"]}
                                 variant="primary"
                                 icon={<RhUiAddCircleIcon />}
                                 data-tour="add-destination"
@@ -226,7 +228,7 @@ const Destinations: React.FunctionComponent = () => {
                                 {t("addButton", {
                                   val: t("destination:destination"),
                                 })}
-                              </Button>
+                              </PermissionButton>
                             </ToggleGroup>
                           </ToolbarItem>
                           <ToolbarGroup align={{ default: "alignEnd" }}>
@@ -257,7 +259,8 @@ const Destinations: React.FunctionComponent = () => {
                   secondaryMessage=""
                   icon={RhUiDataSinkIcon as React.ComponentType<unknown>}
                   primaryAction={
-                    <Button
+                    <PermissionButton
+                      permission={["destination:write", "catalog:read"]}
                       variant="primary"
                       icon={<RhUiAddCircleIcon />}
                       data-tour="add-destination"
@@ -266,7 +269,7 @@ const Destinations: React.FunctionComponent = () => {
                       {t("addButton", {
                         val: t("destination:destination"),
                       })}
-                    </Button>
+                    </PermissionButton>
                   }
                   secondaryActions={
                     <>

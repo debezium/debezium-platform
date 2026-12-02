@@ -63,6 +63,8 @@ import { FeatureGate } from "@components/FeatureGate";
 import { Trans, useTranslation } from "react-i18next";
 import UsedIn from "@components/UsedIn";
 import { transformsPath, transformPath, pipelinesPath } from "../../apis/endpoints";
+import { gateAction } from "../../auth/permissions";
+import { PermissionButton, useHasPermission, usePermissionReason } from "../../auth/PermissionButton";
 
 export interface ITransformsProps {
   sampleProp?: string;
@@ -71,6 +73,8 @@ export interface ITransformsProps {
 const Transforms: React.FunctionComponent<ITransformsProps> = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const canWrite = useHasPermission("transform:write");
+  const writeReason = usePermissionReason("transform:write") ?? "";
 
   const navigateTo = (url: string) => {
     navigate(url);
@@ -205,22 +209,34 @@ const Transforms: React.FunctionComponent<ITransformsProps> = () => {
   };
 
   const rowActions = (actionData: ActionData): IAction[] => [
-    {
-      title: t("edit"),
-      onClick: () => {
-        navigate(`/transform/${actionData.id}?state=edit`);
+    gateAction(
+      {
+        title: t("edit"),
+        onClick: () => {
+          navigate(`/transform/${actionData.id}?state=edit`);
+        },
       },
-    },
-    {
-      title: t("duplicate"),
-      onClick: () => {
-        navigate(`/transform/create_transform?from=${actionData.id}`);
+      canWrite,
+      writeReason
+    ),
+    gateAction(
+      {
+        title: t("duplicate"),
+        onClick: () => {
+          navigate(`/transform/create_transform?from=${actionData.id}`);
+        },
       },
-    },
-    {
-      title: t("delete"),
-      onClick: () => onDeleteHandler(actionData.id, actionData.name),
-    },
+      canWrite,
+      writeReason
+    ),
+    gateAction(
+      {
+        title: t("delete"),
+        onClick: () => onDeleteHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
   ];
 
   return (
@@ -313,7 +329,8 @@ const Transforms: React.FunctionComponent<ITransformsProps> = () => {
                             </ToolbarGroup>
                             <ToolbarItem>
                               <ToggleGroup aria-label="Icon variant toggle group">
-                                <Button
+                                <PermissionButton
+                                  permission="transform:write"
                                   variant="primary"
                                   icon={<RhUiAddCircleIcon />}
                                   onClick={() =>
@@ -323,7 +340,7 @@ const Transforms: React.FunctionComponent<ITransformsProps> = () => {
                                   {t("addButton", {
                                     val: t("transform:transform"),
                                   })}
-                                </Button>
+                                </PermissionButton>
                               </ToggleGroup>
                             </ToolbarItem>
                             <ToolbarGroup align={{ default: "alignEnd" }}>
@@ -427,7 +444,8 @@ const Transforms: React.FunctionComponent<ITransformsProps> = () => {
                     secondaryMessage=""
                     icon={DataProcessorIcon as React.ComponentType<unknown>}
                     primaryAction={
-                      <Button
+                      <PermissionButton
+                        permission="transform:write"
                         variant="primary"
                         icon={<RhUiAddCircleIcon />}
                         onClick={() =>
@@ -435,7 +453,7 @@ const Transforms: React.FunctionComponent<ITransformsProps> = () => {
                         }
                       >
                         {t("addButton", { val: t("transform:transform") })}
-                      </Button>
+                      </PermissionButton>
                     }
                     secondaryActions={
                       <>

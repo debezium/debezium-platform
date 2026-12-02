@@ -174,6 +174,26 @@
     "connection": "Connection",
     "alert": "Alert",
     "rule": "Rule"
+  },
+  "auth": {
+    "signOut": "Sign out",
+    "signedIn": "Signed in",
+    "roles": "Roles",
+    "noRoles": "none",
+    "loading": "Checking your session…",
+    "noAccessTitle": "No access assigned",
+    "noAccessBody": "You are signed in as {{identity}}, but no platform role has been assigned to your account.",
+    "noAccessHint": "Contact your platform administrator to request access.",
+    "deniedTitle": "You do not have access to this page",
+    "deniedBody": "Requires the {{permission}} permission. Contact your platform administrator.",
+    "requiresPermission": "Requires the {{permission}} permission. Contact your platform administrator.",
+    "mismatchTitle": "Sign-in is not available",
+    "mismatchBody": "This console is configured to sign in, but the platform reports that identity is turned off.",
+    "sessionErrorTitle": "Sign-in failed",
+    "sessionErrorBody": "The identity provider did not complete sign-in.",
+    "identityErrorTitle": "Could not load your access",
+    "identityErrorBody": "The platform did not return your roles and permissions.",
+    "configTitle": "Sign-in is incomplete",
+    "configBody": "An issuer is configured but the stage client id is missing."
   }
-  
 }

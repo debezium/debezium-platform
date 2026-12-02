@@ -56,6 +56,7 @@ import { mutationErrorMessage, useCreateResource } from "src/apis";
 import { useAtom } from "jotai";
 import { selectedTransformAtom } from "./PipelineDesigner";
 import { useNotification } from "@appContext/AppNotificationContext";
+import { PermissionButton } from "../../auth/PermissionButton";
 import Ajv from "ajv";
 import { useTranslation } from "react-i18next";
 import { pipelineSchema } from "@utils/schemas";
@@ -786,7 +787,8 @@ const ConfigurePipeline: React.FunctionComponent = () => {
               <ActionList>
                 <ActionListGroup>
                   <ActionListItem>
-                    <Button
+                    <PermissionButton
+                      permission="pipeline:write"
                       variant="primary"
                       isLoading={isLoading}
                       isDisabled={isLoading}
@@ -797,7 +799,7 @@ const ConfigurePipeline: React.FunctionComponent = () => {
                       }}
                     >
                       {t('pipeline:createPipeline')}
-                    </Button>
+                    </PermissionButton>
                   </ActionListItem>
                   <ActionListItem>
                     <Button variant="link" onClick={handleGoBack}>

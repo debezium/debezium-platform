@@ -174,5 +174,26 @@
     "connection": "Connessione",
     "alert": "Avviso",
     "rule": "Regola"
+  },
+  "auth": {
+    "signOut": "Esci",
+    "signedIn": "Accesso effettuato",
+    "roles": "Ruoli",
+    "noRoles": "nessuno",
+    "loading": "Verifica della sessione…",
+    "noAccessTitle": "Nessun accesso assegnato",
+    "noAccessBody": "Hai effettuato l'accesso come {{identity}}, ma al tuo account non è stato assegnato alcun ruolo della piattaforma.",
+    "noAccessHint": "Contatta l'amministratore della piattaforma per richiedere l'accesso.",
+    "deniedTitle": "Non hai accesso a questa pagina",
+    "deniedBody": "Richiede il permesso {{permission}}. Contatta l'amministratore della piattaforma.",
+    "requiresPermission": "Richiede il permesso {{permission}}. Contatta l'amministratore della piattaforma.",
+    "mismatchTitle": "Accesso non disponibile",
+    "mismatchBody": "Questa console è configurata per l'accesso, ma la piattaforma segnala che l'identità è disattivata.",
+    "sessionErrorTitle": "Accesso non riuscito",
+    "sessionErrorBody": "Il provider di identità non ha completato l'accesso.",
+    "identityErrorTitle": "Impossibile caricare i tuoi permessi",
+    "identityErrorBody": "La piattaforma non ha restituito i tuoi ruoli e permessi.",
+    "configTitle": "Configurazione dell'accesso incompleta",
+    "configBody": "È configurato un issuer, ma manca l'id client dello stage."
   }
 }

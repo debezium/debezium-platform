@@ -18,6 +18,8 @@ import {
   TextInput,
 } from "@patternfly/react-core";
 import { SearchIcon } from "@patternfly/react-icons";
+import { gateAction } from "../auth/permissions";
+import { useHasPermission, usePermissionReason } from "../auth/PermissionButton";
 import {
   Table,
   Thead,
@@ -132,16 +134,27 @@ const SourceSinkTable: React.FunctionComponent<ISourceSinkTableProps> = ({
     navigate(`/${tableType}/${id}?state=view`, { state: { mode: "view" as const } });
   };
 
-  const rowActions = (actionData: ActionData): IAction[] => [
-    {
-      title: t("edit"),
-      onClick: () => onEditHandler(actionData.id, actionData.name),
-    },
+  const writePermission = `${tableType}:write`;
+  const canWrite = useHasPermission(writePermission);
+  const writeReason = usePermissionReason(writePermission) ?? "";
 
-    {
-      title: t("delete"),
-      onClick: () => onDeleteHandler(actionData.id, actionData.name),
-    },
+  const rowActions = (actionData: ActionData): IAction[] => [
+    gateAction(
+      {
+        title: t("edit"),
+        onClick: () => onEditHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
+    gateAction(
+      {
+        title: t("delete"),
+        onClick: () => onDeleteHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
   ];
 
   return (

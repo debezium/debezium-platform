@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EventStreamContentType } from "@microsoft/fetch-event-source";
+import { registerTokenAccess } from "../auth/tokenAccess";
 import { subscribeToEventStream } from "./streams";
 
 const { fetchEventSource } = vi.hoisted(() => ({ fetchEventSource: vi.fn() }));
@@ -38,6 +39,7 @@ describe("subscribeToEventStream", () => {
   afterEach(() => {
     fetchEventSource.mockReset();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("requests the event stream and stays open while the tab is hidden", () => {
@@ -324,5 +326,60 @@ describe("subscribeToEventStream", () => {
 
     expect(closed).toBeInstanceOf(Error);
     expect(options.onerror?.(closed)).toBe(dropped);
+  });
+
+  it("stamps the current access token on the stream request", async () => {
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: async () => "access-1",
+    });
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    fetchEventSource.mockReturnValue(Promise.resolve());
+
+    subscribeToEventStream("/stream", { onMessage: vi.fn() });
+    await lastCall().options.fetch?.("/stream", { headers: { Accept: "text/event-stream" } });
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer access-1");
+    expect(new Headers(init.headers).get("Accept")).toBe("text/event-stream");
+  });
+
+  it("reconnects after a 401 once the token refreshes", async () => {
+    const refresh = vi.fn(async () => "access-2");
+    const onRetry = vi.fn();
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: refresh,
+    });
+    fetchEventSource.mockReturnValue(Promise.resolve());
+
+    subscribeToEventStream("/stream", { onMessage: vi.fn(), onRetry });
+    const { options } = lastCall();
+    const failure = await options
+      .onopen?.(sseResponse({ status: 401 }))
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ name: "TokenRefreshed" });
+    expect(options.onerror?.(failure)).toBe(0);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("keeps a 401 fatal when the session cannot be renewed", async () => {
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: async () => undefined,
+    });
+    fetchEventSource.mockReturnValue(Promise.resolve());
+
+    subscribeToEventStream("/stream", { onMessage: vi.fn() });
+    const { options } = lastCall();
+    const failure = await options
+      .onopen?.(sseResponse({ status: 401 }))
+      .catch((error: unknown) => error);
+
+    expect(failure).toMatchObject({ name: "ApiRequestError", status: 401 });
+    expect(() => options.onerror?.(failure)).toThrow();
   });
 });

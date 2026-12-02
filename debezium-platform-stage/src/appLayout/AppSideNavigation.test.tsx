@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import AppSideNavigation from "./AppSideNavigation";
 import { expect, test, vi, afterEach, beforeEach } from "vitest";
 import { render } from "../__test__/unit/test-utils";
+import { IdentityProvider, OPEN_ACCESS } from "../auth/identity";
 import { featureFlagUi, isRouteNavVisible } from "@support/featureFlag";
 import { isNavRouteVisible, isRouteGroup, routes } from "../route";
 import { AlertStatusResponse } from "../pages/Alerts/alertsTypes";
@@ -227,3 +228,25 @@ test.skipIf(!isRouteNavVisible("Alerts"))(
     expect(container.querySelector('a[href="/alerts/history?status=firing"]')).not.toBeNull();
   }
 );
+
+test("hides sections the signed-in user cannot read", () => {
+  render(
+    <IdentityProvider
+      value={{
+        ...OPEN_ACCESS,
+        iamEnabled: true,
+        displayName: "Ada",
+        roles: ["viewer"],
+        permissions: ["alert:read"],
+      }}
+    >
+      <AppSideNavigation isSidebarOpen={true} />
+    </IdentityProvider>
+  );
+
+  expect(screen.queryByRole("link", { name: "Pipelines" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Sources" })).not.toBeInTheDocument();
+  if (isRouteNavVisible("Alerts")) {
+    expect(screen.getByRole("button", { name: /alerts/i })).toBeInTheDocument();
+  }
+});

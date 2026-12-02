@@ -18,6 +18,7 @@ import ConnectionTable from "@components/ConnectionTable";
 import { Catalog, CatalogApiResponse } from "src/apis/types";
 import { FeatureGate } from "@components/FeatureGate";
 import { catalogPath, sourcesPath, destinationsPath, connectionsPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 export interface IConnectionsProps {
   sampleProp?: string;
@@ -306,7 +307,8 @@ const Connections: React.FunctionComponent<IConnectionsProps> = () => {
                           </ToolbarGroup>
                           <ToolbarItem>
                             <ToggleGroup aria-label="Icon variant toggle group">
-                              <Button
+                              <PermissionButton
+                                permission={["connection:write", "catalog:read"]}
                                 variant="primary"
                                 icon={<RhUiAddCircleIcon />}
                                 onClick={() =>
@@ -316,7 +318,7 @@ const Connections: React.FunctionComponent<IConnectionsProps> = () => {
                                 {t("addButton", {
                                   val: "connection",
                                 })}
-                              </Button>
+                              </PermissionButton>
                             </ToggleGroup>
                           </ToolbarItem>
 
@@ -359,9 +361,9 @@ const Connections: React.FunctionComponent<IConnectionsProps> = () => {
                       secondaryMessage=""
                       icon={RhUiInfrastructureIcon as React.ComponentType<unknown>}
                       primaryAction={
-                        <Button variant="primary" icon={<RhUiAddCircleIcon />} onClick={() => navigateTo("/connections/catalog")}>
+                        <PermissionButton permission={["connection:write", "catalog:read"]} variant="primary" icon={<RhUiAddCircleIcon />} onClick={() => navigateTo("/connections/catalog")}>
                           {t("addButton", { val: t("connection:connection") })}
-                        </Button>
+                        </PermissionButton>
                       }
                       secondaryActions={
                         <>

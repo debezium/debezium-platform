@@ -22,6 +22,7 @@ import {
   fetchAlertRules,
 } from "../../apis/alerts";
 import { requestErrorMessage } from "../../apis/client";
+import { PermissionButton } from "../../auth/PermissionButton";
 import { useResourceQuery } from "../../hooks/useResourceQuery";
 import { AlertRule, AlertRuleRequest, NotificationChannel } from "./alertsTypes";
 import AlertRuleForm from "./AlertRuleForm";
@@ -112,7 +113,8 @@ const CreateAlertRule: React.FunctionComponent = () => {
         <ActionList>
           <ActionListGroup>
             <ActionListItem>
-              <Button
+              <PermissionButton
+                permission="alert:write"
                 variant="primary"
                 type="submit"
                 form={CREATE_FORM_ID}
@@ -120,7 +122,7 @@ const CreateAlertRule: React.FunctionComponent = () => {
                 isLoading={isSaving}
               >
                 Create rule
-              </Button>
+              </PermissionButton>
             </ActionListItem>
             <ActionListItem>
               <Button

@@ -30,6 +30,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@patternfly/react-component-groups";
 import { connectionsPath, connectionPath, connectionSchemasPath, connectionValidatePath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 const EMPTY_DISPLAY = "—";
 
@@ -616,8 +617,8 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                             </ActionListItem>}
                             <ActionListItem>
                                 {selectedSchema ?
-                                    <Button variant="primary" type="submit" form="create-connection-form" isDisabled={!connectionValidated} isLoading={isLoading}>{t("connection:edit.saveChanges")}</Button>
-                                    : <Button variant="primary" type="submit" form="create-connection-form" >{t("connection:edit.saveChanges")}</Button>}
+                                    <PermissionButton permission="connection:write" variant="primary" type="submit" form="create-connection-form" isDisabled={!connectionValidated} isLoading={isLoading}>{t("connection:edit.saveChanges")}</PermissionButton>
+                                    : <PermissionButton permission="connection:write" variant="primary" type="submit" form="create-connection-form" >{t("connection:edit.saveChanges")}</PermissionButton>}
 
                             </ActionListItem>
 

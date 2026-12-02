@@ -27,6 +27,7 @@ import { detectAndParseFormat } from "../../utils/formatCodeUtils";
 import { useData } from "@appContext/AppContext";
 import style from "../../styles/createConnector.module.css";
 import { catalogDescriptorPath, destinationsPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 interface CreateDestinationProps {
   modelLoaded?: boolean;
@@ -236,7 +237,8 @@ const CreateDestination: React.FunctionComponent<CreateDestinationProps> = ({
         <ActionList>
           <ActionListGroup>
             <ActionListItem>
-              <Button
+              <PermissionButton
+                permission="destination:write"
                 variant="primary"
                 isLoading={isLoading}
                 isDisabled={isLoading || (editorSelected === "form-editor" && (isSchemaLoading || !!schemaError))}
@@ -251,7 +253,7 @@ const CreateDestination: React.FunctionComponent<CreateDestinationProps> = ({
                 }}
               >
                 {t("destination:create.title")}
-              </Button>
+              </PermissionButton>
             </ActionListItem>
             <ActionListItem>
               {modelLoaded ? (

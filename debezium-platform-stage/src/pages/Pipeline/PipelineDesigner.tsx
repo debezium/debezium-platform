@@ -40,6 +40,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import TrademarkMessage from "@components/TrademarkMessage";
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@patternfly/react-component-groups";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 // Define Jotai atoms
 export const selectedSourceAtom = atom<Source | undefined>(undefined);
@@ -249,7 +250,8 @@ const PipelineDesigner: React.FunctionComponent = () => {
                     <ActionList>
                       <ActionListGroup >
                         <ActionListItem>
-                          <Button
+                          <PermissionButton
+                            permission="pipeline:write"
                             variant="primary"
                             data-tour="configure-pipeline-btn"
                             isDisabled={
@@ -263,7 +265,7 @@ const PipelineDesigner: React.FunctionComponent = () => {
                             }
                           >
                             {t('pipeline:configuePipeline')}
-                          </Button>
+                          </PermissionButton>
                         </ActionListItem>
                         <ActionListItem>
                           <Button

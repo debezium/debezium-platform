@@ -30,6 +30,7 @@ import {
   updateAlertRule,
 } from "../../apis/alerts";
 import { requestErrorMessage } from "../../apis/client";
+import { PermissionButton } from "../../auth/PermissionButton";
 import { useResourceQuery } from "../../hooks/useResourceQuery";
 import { AlertRule, AlertRuleRequest, NotificationChannel } from "./alertsTypes";
 import AlertRuleForm from "./AlertRuleForm";
@@ -183,7 +184,8 @@ const EditAlertRule: React.FunctionComponent = () => {
           <ActionList>
             <ActionListGroup>
               <ActionListItem>
-                <Button
+                <PermissionButton
+                  permission="alert:write"
                   variant="primary"
                   type="submit"
                   form={EDIT_FORM_ID}
@@ -191,7 +193,7 @@ const EditAlertRule: React.FunctionComponent = () => {
                   isLoading={isSaving}
                 >
                   Save changes
-                </Button>
+                </PermissionButton>
               </ActionListItem>
               <ActionListItem>
                 <Button

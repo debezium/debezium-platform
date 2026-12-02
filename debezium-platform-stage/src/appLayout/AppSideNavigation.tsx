@@ -19,6 +19,8 @@ import {
   routes,
 } from "../route";
 import { useAlertBadge } from "../pages/Alerts/useAlertBadge";
+import { useIdentity } from "../auth/identity";
+import { grantsAll, permissionsForRoute } from "../auth/permissions";
 import "./AppSideNavigation.css";
 
 interface AppSideNavigationProps {
@@ -34,13 +36,17 @@ const AppSideNavigation: React.FC<AppSideNavigationProps> = ({
   const location = useLocation();
   const navigate = useNavigate();
   const alertBadge = useAlertBadge();
+  const identity = useIdentity();
+  const canShow = (route: IAppRoute) =>
+    isNavRouteVisible(route) &&
+    (!identity.iamEnabled || grantsAll(identity.permissions, permissionsForRoute(route)));
 
   // A group is only worth showing in the sidebar if at least one of its
   // children is visible; otherwise it would render as an empty, dead-end expandable.
   const visibleRoutes = routes.filter((route) =>
     isRouteGroup(route)
-      ? route.routes.some((child) => isNavRouteVisible(child))
-      : isNavRouteVisible(route)
+      ? route.routes.some((child) => canShow(child))
+      : canShow(route)
   );
 
   const renderAlertBadge = () => {
@@ -136,7 +142,7 @@ const AppSideNavigation: React.FC<AppSideNavigationProps> = ({
       >
         {group.routes.map(
           (route, idx) =>
-            isNavRouteVisible(route) && renderNavItem(route, idx, true)
+            canShow(route) && renderNavItem(route, idx, true)
         )}
       </NavExpandable>
     );

@@ -36,6 +36,7 @@ import PageTour from "../../components/PageTour";
 import { Step } from "react-joyride";
 import { isRouteNavVisible } from "@support/featureFlag";
 import { sourcesPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 export interface ISourceProps {
   sampleProp?: string;
@@ -218,14 +219,15 @@ const Sources: React.FunctionComponent<ISourceProps> = () => {
                           </ToolbarGroup>
                           <ToolbarItem>
                             <ToggleGroup aria-label="Icon variant toggle group">
-                              <Button
+                              <PermissionButton
+                                permission={["source:write", "catalog:read"]}
                                 variant="primary"
                                 icon={<RhUiAddCircleIcon />}
                                 data-tour="add-source"
                                 onClick={() => navigateTo("/source/catalog")}
                               >
                                 {t('addButton', { val: t('source:source') })}
-                              </Button>
+                              </PermissionButton>
                             </ToggleGroup>
                           </ToolbarItem>
                           <ToolbarGroup align={{ default: "alignEnd" }}>
@@ -256,14 +258,15 @@ const Sources: React.FunctionComponent<ISourceProps> = () => {
                   secondaryMessage=""
                   icon={DataSourceIcon as React.ComponentType<unknown>}
                   primaryAction={
-                    <Button
+                    <PermissionButton
+                      permission={["source:write", "catalog:read"]}
                       variant="primary"
                       icon={<RhUiAddCircleIcon />}
                       data-tour="add-source"
                       onClick={() => navigateTo("/source/catalog")}
                     >
                       {t('addButton', { val: t('source:source') })}
-                    </Button>
+                    </PermissionButton>
                   }
                   secondaryActions={
                     <>
