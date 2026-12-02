@@ -18,6 +18,8 @@ import {
   TextInput,
 } from "@patternfly/react-core";
 import { SearchIcon } from "@patternfly/react-icons";
+import { gateAction } from "../auth/permissions";
+import { useHasPermission, usePermissionReason } from "../auth/PermissionButton";
 import {
   Table,
   Thead,
@@ -83,6 +85,8 @@ const ConnectionTable: React.FunctionComponent<IConnectionTableProps> = ({
   retryDestinations,
 }) => {
   const { t } = useTranslation();
+  const canWrite = useHasPermission("connection:write");
+  const writeReason = usePermissionReason("connection:write") ?? "";
   const navigate = useNavigate();
 
   const { addNotification } = useNotification();
@@ -158,15 +162,22 @@ const ConnectionTable: React.FunctionComponent<IConnectionTableProps> = ({
   };
 
   const rowActions = (actionData: ActionData): IAction[] => [
-    {
-      title: t("edit"),
-      onClick: () => onEditHandler(actionData.id, actionData.name),
-    },
-
-    {
-      title: t("delete"),
-      onClick: () => onDeleteHandler(actionData.id, actionData.name),
-    },
+    gateAction(
+      {
+        title: t("edit"),
+        onClick: () => onEditHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
+    gateAction(
+      {
+        title: t("delete"),
+        onClick: () => onDeleteHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
   ];
 
   return (

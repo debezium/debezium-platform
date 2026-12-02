@@ -5,6 +5,7 @@ import EmptyStatus from "../../components/EmptyStatus";
 import { useNavigate } from "react-router-dom";
 import { FeatureGate } from "../../components/FeatureGate";
 import { useTranslation } from "react-i18next";
+import { PermissionButton } from "../../auth/PermissionButton";
 import "./Vaults.css"
 
 export interface IVaultsProps {
@@ -29,9 +30,9 @@ const Vaults: React.FunctionComponent<IVaultsProps> = () => {
               primaryMessage={t("emptyState.description", { val: t("vault:vault") })}
               secondaryMessage=""
               primaryAction={
-                <Button variant="primary" icon={<PlusIcon />}>
+                <PermissionButton permission="vault:write" variant="primary" icon={<PlusIcon />}>
                   {t("addButton", { val: t("vault:vault") })}
-                </Button>
+                </PermissionButton>
               }
               secondaryActions={
                 <>

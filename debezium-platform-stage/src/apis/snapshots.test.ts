@@ -9,6 +9,14 @@ import {
   subscribeSnapshotProgress,
 } from "./snapshots";
 
+const stream = vi.hoisted(() => ({
+  subscribeToEventStream: vi.fn(),
+}));
+
+vi.mock("./streams", () => ({
+  subscribeToEventStream: stream.subscribeToEventStream,
+}));
+
 const httpResponse = (body: unknown, ok = true) =>
   new Response(JSON.stringify(body), {
     status: ok ? 200 : 404,
@@ -255,58 +263,26 @@ describe("snapshot progress client", () => {
     expect(response.error).toBe("Not Found");
   });
 
-  it("applies named snapshot-progress events and closes the stream", () => {
-    const instances: FakeEventSource[] = [];
-
-    class FakeEventSource {
-      url: string;
-      closed = false;
-      listeners = new Map<string, Set<(event: Event) => void>>();
-
-      constructor(url: string) {
-        this.url = url;
-        instances.push(this);
-      }
-
-      addEventListener(type: string, listener: (event: Event) => void) {
-        const listeners = this.listeners.get(type) ?? new Set();
-        listeners.add(listener);
-        this.listeners.set(type, listeners);
-      }
-
-      removeEventListener(type: string, listener: (event: Event) => void) {
-        this.listeners.get(type)?.delete(listener);
-      }
-
-      close() {
-        this.closed = true;
-      }
-
-      emit(type: string, data: string) {
-        for (const listener of this.listeners.get(type) ?? []) {
-          listener({ data } as MessageEvent);
-        }
-      }
-    }
-
-    vi.stubGlobal("EventSource", FakeEventSource);
+  it("applies named snapshot-progress events and unsubscribes", () => {
+    let handlers: { onMessage: (data: string, eventName: string) => void } | undefined;
+    const unsubscribe = vi.fn();
+    stream.subscribeToEventStream.mockImplementation((_url: string, next) => {
+      handlers = next;
+      return unsubscribe;
+    });
 
     const onProgress = vi.fn();
-    const unsubscribe = subscribeSnapshotProgress("7", onProgress);
-    const source = instances[0];
+    const close = subscribeSnapshotProgress("7", onProgress);
 
-    expect(source?.url).toBe(
-      `${API_URL}/api/pipelines/7/snapshots/progress/stream`
+    expect(stream.subscribeToEventStream).toHaveBeenCalledWith(
+      `${API_URL}/api/pipelines/7/snapshots/progress/stream`,
+      expect.any(Object)
     );
 
-    source?.emit(
-      "message",
-      JSON.stringify({ status: "RUNNING", tables: [] })
-    );
+    handlers?.onMessage(JSON.stringify({ status: "RUNNING", tables: [] }), "message");
     expect(onProgress).not.toHaveBeenCalled();
 
-    source?.emit(
-      "snapshot-progress",
+    handlers?.onMessage(
       JSON.stringify({
         type: "INITIAL",
         status: "RUNNING",
@@ -321,7 +297,8 @@ describe("snapshot progress client", () => {
           },
         ],
         totalRowsScanned: 10,
-      })
+      }),
+      "snapshot-progress"
     );
 
     expect(onProgress).toHaveBeenCalledWith(
@@ -335,10 +312,10 @@ describe("snapshot progress client", () => {
       })
     );
 
-    source?.emit("snapshot-progress", "{");
+    handlers?.onMessage("{", "snapshot-progress");
     expect(onProgress).toHaveBeenCalledTimes(1);
 
-    unsubscribe();
-    expect(source?.closed).toBe(true);
+    close();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

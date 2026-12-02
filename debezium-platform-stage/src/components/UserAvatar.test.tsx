@@ -1,25 +1,39 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import UserAvatar from "./UserAvatar";
 import { render } from "../__test__/unit/test-utils";
 
-describe("UserAvatar", () => {
-  it("opens the menu and lists profile actions", async () => {
-    const user = userEvent.setup();
-    render(<UserAvatar />);
+const renderAvatar = (onSignOut = vi.fn()) => {
+  render(
+    <UserAvatar
+      displayName="Alice Martin"
+      email="alice.martin@example.com"
+      roles={["editor", "finance-team"]}
+      onSignOut={onSignOut}
+    />
+  );
+  return onSignOut;
+};
 
-    await user.click(screen.getByRole("button", { name: /username/i }));
-    expect(screen.getByRole("menuitem", { name: "My profile" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "User management" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Logout" })).toBeInTheDocument();
+describe("UserAvatar", () => {
+  it("shows the signed-in person, their roles, and sign out", async () => {
+    const user = userEvent.setup();
+    renderAvatar();
+
+    await user.click(screen.getByRole("button", { name: "Alice Martin" }));
+    expect(screen.getByText("alice.martin@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Roles: editor, finance-team")).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "My profile" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "User management" })).not.toBeInTheDocument();
   });
 
-  it("closes the menu from the toggle and via Escape (onOpenChange)", async () => {
+  it("closes the menu from the toggle and via Escape", async () => {
     const user = userEvent.setup();
-    render(<UserAvatar />);
+    renderAvatar();
 
-    const toggle = screen.getByRole("button", { name: /username/i });
+    const toggle = screen.getByRole("button", { name: "Alice Martin" });
     await user.click(toggle);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
 
@@ -27,19 +41,19 @@ describe("UserAvatar", () => {
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "false"));
 
     await user.click(toggle);
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
     await user.keyboard("{Escape}");
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "false"));
   });
 
-  it("collapses the menu when a menu item is selected (onSelect)", async () => {
+  it("signs out and closes the menu", async () => {
     const user = userEvent.setup();
-    render(<UserAvatar />);
+    const onSignOut = renderAvatar();
 
-    const toggle = screen.getByRole("button", { name: /username/i });
+    const toggle = screen.getByRole("button", { name: "Alice Martin" });
     await user.click(toggle);
-    await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "true"));
-    await user.click(screen.getByRole("menuitem", { name: "My profile" }));
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+
+    expect(onSignOut).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(toggle).toHaveAttribute("aria-expanded", "false"));
   });
 });

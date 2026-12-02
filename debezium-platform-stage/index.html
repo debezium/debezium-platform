@@ -5,26 +5,7 @@
     <link rel="icon" type="image/svg+xml" href="dbz_favicon.svg">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Debezium Platform Stage</title>
-    <script>
-      // Apply theme and glass mode before first paint to prevent flashing
-      (function() {
-        try {
-          const theme = localStorage.getItem('themeMode') || 'system';
-          const isDark = theme === 'dark' ||
-            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          
-          if (isDark) {
-            document.documentElement.classList.add('pf-v6-theme-dark');
-          }
-
-          if (localStorage.getItem('glassMode') === 'true') {
-            document.documentElement.classList.add('pf-v6-theme-glass');
-          }
-        } catch (e) {
-          // Fail silently if localStorage is not available
-        }
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <!-- <div id="root" ></div> -->

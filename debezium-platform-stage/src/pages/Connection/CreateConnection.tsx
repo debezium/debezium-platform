@@ -28,6 +28,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@patternfly/react-component-groups";
 import { connectionsPath, connectionSchemasPath, connectionValidatePath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 export interface ICreateConnectionProps {
     selectedConnectionType?: "source" | "destination";
@@ -537,8 +538,8 @@ const CreateConnection: React.FunctionComponent<ICreateConnectionProps> = ({ sel
                         </ActionListItem>}
                         <ActionListItem>
                             {selectedSchema ?
-                                <Button variant="primary" type="submit" form="create-connection-form" isDisabled={!connectionValidated}>{t("connection:create.createConnection")}</Button>
-                                : <Button variant="primary" type="submit" form="create-connection-form" >{t("connection:create.createConnection")}</Button>}
+                                <PermissionButton permission="connection:write" variant="primary" type="submit" form="create-connection-form" isDisabled={!connectionValidated}>{t("connection:create.createConnection")}</PermissionButton>
+                                : <PermissionButton permission="connection:write" variant="primary" type="submit" form="create-connection-form" >{t("connection:create.createConnection")}</PermissionButton>}
 
                         </ActionListItem>
 

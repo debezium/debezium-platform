@@ -1,11 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const normalizeBackendUrl = (url: string) => url.replace(/\/+$/, "");
+type RuntimeEnv = {
+  CONDUCTOR_URL?: string;
+  OIDC_ISSUER?: string;
+  OIDC_CLIENT_ID?: string;
+};
+
+const normalize = (url: string) => url.trim().replace(/\/+$/, "");
+
+const runtimeEnv = (): RuntimeEnv => {
+  const env = (window as any).__ENV__ as RuntimeEnv | undefined;
+  return env ?? {};
+};
+
+const read = (runtimeValue: string | undefined, buildValue: string | undefined): string => {
+  const runtime = runtimeValue?.trim();
+  if (runtime) return runtime;
+  return buildValue?.trim() ?? "";
+};
 
 export const getBackendUrl = () => {
-    if ((window as any).__ENV__ && (window as any).__ENV__.CONDUCTOR_URL) {
-      return normalizeBackendUrl((window as any).__ENV__.CONDUCTOR_URL);
-    }
-  
-    // Fallback to build-time env variable (VITE_ prefix required for Vite)
-    return normalizeBackendUrl(import.meta.env.CONDUCTOR_URL || 'http://localhost:8080');
-  };
+  const runtime = runtimeEnv().CONDUCTOR_URL;
+  if (runtime) return normalize(runtime);
+  return normalize(import.meta.env.CONDUCTOR_URL || "http://localhost:8080");
+};
+
+/** Empty when the UI should stay signed-out, which is the default. */
+export const getOidcIssuer = (): string =>
+  normalize(read(runtimeEnv().OIDC_ISSUER, import.meta.env.OIDC_ISSUER));
+
+export const getOidcClientId = (): string =>
+  read(runtimeEnv().OIDC_CLIENT_ID, import.meta.env.OIDC_CLIENT_ID);
+
+export const isOidcConfigured = (): boolean =>
+  getOidcIssuer().length > 0 && getOidcClientId().length > 0;

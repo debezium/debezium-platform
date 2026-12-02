@@ -1,3 +1,5 @@
+import { getAccessToken, refreshAccessToken } from "../auth/tokenAccess";
+
 export type ApiRequestFailureKind = "http" | "network";
 
 export type ErrorBodyField = "violations" | "details" | "error" | "message";
@@ -261,7 +263,12 @@ const readBody = <T>(response: Response, options: RequestOptions): Promise<T> =>
 
 /** Sets Authorization on `headers` here, for every call in the app. */
 const buildInit = (options: RequestOptions): RequestInit => {
-  const init: RequestInit = { headers: new Headers(options.headers) };
+  const headers = new Headers(options.headers);
+  const token = getAccessToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const init: RequestInit = { headers };
 
   if (options.method !== undefined) {
     init.method = options.method;
@@ -276,12 +283,24 @@ const buildInit = (options: RequestOptions): RequestInit => {
   return init;
 };
 
-export async function request<T>(url: string, options: RequestOptions = {}): Promise<T> {
+export async function request<T>(
+  url: string,
+  options: RequestOptions = {},
+  attempt = 0
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, buildInit(options));
   } catch (cause) {
     throw networkFailure(cause);
+  }
+
+  // One renewal, then the same call again. A 403 is a permission answer, not a stale token.
+  if (response.status === 401 && attempt === 0) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      return request<T>(url, options, 1);
+    }
   }
 
   if (!response.ok) {

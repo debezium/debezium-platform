@@ -38,6 +38,8 @@ import {
 } from "@patternfly/react-table";
 import { OutlinedBellIcon, RhUiAddCircleIcon, SearchIcon } from "@patternfly/react-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { gateAction } from "../../auth/permissions";
+import { PermissionButton, useHasPermission, usePermissionReason } from "../../auth/PermissionButton";
 import PageHeader from "@components/PageHeader";
 import { useNotification } from "../../appLayout/AppNotificationContext";
 import {
@@ -116,6 +118,8 @@ const AlertChannels: React.FC = () => {
   const queryClient = useQueryClient();
   const { addNotification } = useNotification();
   const { t } = useTranslation();
+  const canWrite = useHasPermission("alert:write");
+  const writeReason = usePermissionReason("alert:write") ?? "";
 
   const {
     data: channels = [],
@@ -264,23 +268,30 @@ const AlertChannels: React.FC = () => {
   };
 
   const rowActions = (channel: NotificationChannel): IAction[] => [
-
-    {
-      title: t("alert:channel.test"),
-      onClick: () => {
-        void handleTest(channel);
+    gateAction(
+      {
+        title: t("alert:channel.test"),
+        onClick: () => {
+          void handleTest(channel);
+        },
+        isDisabled: testingId === channel.id,
       },
-      isDisabled: testingId === channel.id,
-    },
-    {
-      title: channel.enabled ? t("alert:channel.disable") : t("alert:channel.enable"),
-      onClick: () => {
-        void toggleEnabled(channel);
+      canWrite,
+      writeReason
+    ),
+    gateAction(
+      {
+        title: channel.enabled ? t("alert:channel.disable") : t("alert:channel.enable"),
+        onClick: () => {
+          void toggleEnabled(channel);
+        },
       },
-    },
+      canWrite,
+      writeReason
+    ),
     { isSeparator: true },
-    { title: t("edit"), onClick: () => openEditForm(channel) },
-    { title: t("delete"), onClick: () => requestDelete(channel) },
+    gateAction({ title: t("edit"), onClick: () => openEditForm(channel) }, canWrite, writeReason),
+    gateAction({ title: t("delete"), onClick: () => requestDelete(channel) }, canWrite, writeReason),
   ];
 
   if (isLoading) {
@@ -336,9 +347,9 @@ const AlertChannels: React.FC = () => {
                     </ToolbarItem>
                   </ToolbarGroup>
                   <ToolbarItem>
-                    <Button variant="primary" icon={<RhUiAddCircleIcon />} onClick={openCreateForm}>
+                    <PermissionButton permission="alert:write" variant="primary" icon={<RhUiAddCircleIcon />} onClick={openCreateForm}>
                       {t("alert:buttons.addResource", { val: "channel" })}
-                    </Button>
+                    </PermissionButton>
                   </ToolbarItem>
                   <ToolbarItem align={{ default: "alignEnd" }}>
                     <Content component={ContentVariants.small}>
@@ -429,14 +440,15 @@ const AlertChannels: React.FC = () => {
           secondaryMessage=""
           icon={OutlinedBellIcon as React.ComponentType<unknown>}
           primaryAction={
-            <Button
+            <PermissionButton
+              permission="alert:write"
               variant="primary"
               icon={<RhUiAddCircleIcon />}
               data-tour="add-source"
               onClick={openCreateForm}
             >
               {t('addButton', { val: "channel" })}
-            </Button>
+            </PermissionButton>
           }
         />
       )}

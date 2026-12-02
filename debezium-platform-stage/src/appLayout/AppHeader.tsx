@@ -35,7 +35,10 @@ import DarkThemeIcon from "src/assets/customeIcons/DarkThemeIcon";
 import { useTranslation } from "react-i18next";
 import { useGuidedTour } from "../components/GuidedTourContext";
 import { useDocHelp } from "../components/DocHelpContext";
-import { resolveDocMapping } from "../docs/docMappings";
+import { useIdentity } from "../auth/identity";
+import UserAvatar from "../components/UserAvatar";
+import { documentationUrl, resolveDocMapping } from "../docs/docMappings";
+import { isOidcConfigured } from "../config";
 import GlassModeIcon from "src/assets/customeIcons/GlassModeIcon";
 import { isFeatureEnabled } from "@support/featureFlag";
 
@@ -61,6 +64,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const { pathname } = useLocation();
   const { replayTour } = useGuidedTour();
   const { toggleDocHelp } = useDocHelp();
+  const identity = useIdentity();
   const hasDocMapping = !!resolveDocMapping(pathname);
   const [selectedTheme, setSelectedTheme] = useState<string>(() => {
     return localStorage.getItem("themeMode") || "system";
@@ -260,7 +264,12 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                         key="doc-help"
                         isAriaDisabled={!hasDocMapping}
                         onClick={() => {
-                          toggleDocHelp();
+                          const url = documentationUrl(pathname);
+                          if (isOidcConfigured() && url) {
+                            window.open(url, "_blank", "noopener,noreferrer");
+                          } else {
+                            toggleDocHelp();
+                          }
                           setIsHelpDropdownOpen(false);
                         }}
                       >
@@ -279,6 +288,19 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                   </Dropdown>
                 </ToolbarItem>
               </ToolbarGroup>
+              {identity.iamEnabled && (
+                <>
+                  <ToolbarItem variant="separator" />
+                  <ToolbarItem>
+                    <UserAvatar
+                      displayName={identity.displayName}
+                      email={identity.email}
+                      roles={identity.roles}
+                      onSignOut={() => identity.signOut?.()}
+                    />
+                  </ToolbarItem>
+                </>
+              )}
             </ToolbarContent>
           </Toolbar>
         </MastheadContent>

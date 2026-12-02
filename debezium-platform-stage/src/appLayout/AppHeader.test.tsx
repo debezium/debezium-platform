@@ -94,4 +94,24 @@ describe("AppHeader", () => {
     fireEvent.click(logoImage);
     expect(mockNavigate).toHaveBeenCalledWith("/");
   });
+
+  test("opens the mapped documentation in a new tab when sign-in is configured", () => {
+    (window as unknown as { __ENV__: Record<string, string> }).__ENV__ = {
+      OIDC_ISSUER: "https://issuer.example/realms/dmp",
+      OIDC_CLIENT_ID: "stage",
+    };
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+
+    renderAppHeader();
+    fireEvent.click(screen.getByRole("button", { name: "Help menu" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Documentation" }));
+
+    expect(open).toHaveBeenCalledWith(
+      "https://debezium.io/documentation/reference/stable/operations/debezium-platform.html#_basic_concepts",
+      "_blank",
+      "noopener,noreferrer"
+    );
+    delete (window as unknown as { __ENV__?: unknown }).__ENV__;
+    open.mockRestore();
+  });
 });

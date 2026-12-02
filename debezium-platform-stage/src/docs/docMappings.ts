@@ -116,3 +116,10 @@ export function resolveDocMapping(pathname: string): DocMapping | null {
   if (genericMatches.length === 0) return null;
   return mostSpecific(pathname, genericMatches);
 }
+
+/** The docs page for this route, including its section anchor when one is mapped. */
+export function documentationUrl(pathname: string): string | null {
+  const mapping = resolveDocMapping(pathname);
+  if (!mapping) return null;
+  return mapping.sectionId ? `${mapping.docUrl}#${mapping.sectionId}` : mapping.docUrl;
+}

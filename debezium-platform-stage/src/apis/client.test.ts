@@ -8,6 +8,7 @@ import {
   fetchText,
   verifySignals,
 } from "./apis";
+import { registerTokenAccess } from "../auth/tokenAccess";
 import { isApiRequestError, request } from "./client";
 
 const jsonResponse = (
@@ -335,5 +336,61 @@ describe("legacy helpers over request", () => {
         config: { recipients: ["ops@example.com"] },
       })
     ).resolves.toBeNull();
+  });
+
+  it("sends the registered access token", async () => {
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: async () => undefined,
+    });
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: 1 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await request("/api/sources");
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get("Authorization")).toBe("Bearer access-1");
+  });
+
+  it("renews once for concurrent 401s and retries with the new token", async () => {
+    let token = "old";
+    const refresh = vi.fn(async () => {
+      token = "new";
+      return token;
+    });
+    registerTokenAccess({
+      getAccessToken: () => token,
+      refreshAccessToken: refresh,
+    });
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const authorization = new Headers(init?.headers).get("Authorization");
+      if (authorization === "Bearer old") {
+        return jsonResponse({}, { status: 401, statusText: "Unauthorized" });
+      }
+      return jsonResponse({ ok: true });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(Promise.all([request("/api/a"), request("/api/b")])).resolves.toEqual([
+      { ok: true },
+      { ok: true },
+    ]);
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("does not renew a 403", async () => {
+    const refresh = vi.fn(async () => "new");
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: refresh,
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ message: "no" }, { status: 403, statusText: "Forbidden" }))
+    );
+
+    await expect(request("/api/sources")).rejects.toMatchObject({ status: 403 });
+    expect(refresh).not.toHaveBeenCalled();
   });
 });

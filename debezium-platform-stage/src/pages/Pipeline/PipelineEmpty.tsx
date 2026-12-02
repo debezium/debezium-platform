@@ -13,6 +13,7 @@ import {
 } from "@patternfly/react-core";
 
 import { useNavigate } from "react-router-dom";
+import { PermissionButton } from "../../auth/PermissionButton";
 import WelcomeFlow from "@components/pipelineDesigner/WelcomeFlow";
 import { ReactFlowProvider } from "@xyflow/react";
 import { useTranslation } from 'react-i18next';
@@ -46,13 +47,14 @@ const PipelineEmpty: React.FunctionComponent = () => {
         </EmptyStateBody>
         <EmptyStateFooter>
           <EmptyStateActions>
-            <Button
+            <PermissionButton
+              permission="pipeline:write"
               variant="primary"
               onClick={() => navigateTo(`/pipeline/pipeline_designer`)}
               data-tour="add-pipeline"
             >
               {t('pipeline:pipelinePage.welcomeButtom')}
-            </Button>
+            </PermissionButton>
           </EmptyStateActions>
           <EmptyStateActions>
             <Button variant="link" onClick={() => navigateTo("/source")}>

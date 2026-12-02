@@ -2,6 +2,7 @@ import {
   AlertGroup,
   NotificationBadgeVariant,
   Page,
+  PageSection,
 } from "@patternfly/react-core";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AppBreadcrumb, { getBreadcrumbTrail } from "./AppBreadcrumb";
@@ -22,6 +23,9 @@ import {
 import GuidedTour from "../components/GuidedTour";
 import { useGuidedTour } from "../components/GuidedTourContext";
 import DocHelpDrawer from "../components/DocHelpDrawer";
+import { useIdentity } from "../auth/identity";
+import { missingPermissionForPath } from "../auth/routeAccess";
+import { PermissionDenied } from "../auth/SessionScreens";
 
 interface IAppLayout {
   children: React.ReactNode;
@@ -35,6 +39,12 @@ const isNarrowScreen = () =>
 
 const AppLayout: React.FunctionComponent<IAppLayout> = ({ children }) => {
   const location = useLocation();
+  const identity = useIdentity();
+  const missingPermission = missingPermissionForPath(
+    location.pathname,
+    identity.permissions,
+    identity.iamEnabled
+  );
   const pageId = "primary-app-container";
 
   const { isTourActive } = useGuidedTour();
@@ -176,7 +186,13 @@ const AppLayout: React.FunctionComponent<IAppLayout> = ({ children }) => {
         }
         isNotificationDrawerExpanded={isDrawerExpanded}
       >
-        {children}
+        {missingPermission ? (
+          <PageSection isFilled>
+            <PermissionDenied permission={missingPermission} />
+          </PageSection>
+        ) : (
+          children
+        )}
       </Page>
       <AlertGroup
         isToast

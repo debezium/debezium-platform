@@ -75,6 +75,8 @@ import {
 } from "@patternfly/react-table";
 import _, { debounce } from "lodash";
 import { useResourceQuery } from "../../hooks/useResourceQuery";
+import { gateAction } from "../../auth/permissions";
+import { PermissionButton, useHasPermission, usePermissionReason } from "../../auth/PermissionButton";
 
 import { ReactNode, useState } from "react";
 import SourceField from "../../components/SourceField";
@@ -255,6 +257,14 @@ const SnapshotStatusLabel: React.FC<SnapshotStatusLabelProps> = ({
 const Pipelines: React.FunctionComponent = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const canWrite = useHasPermission("pipeline:write");
+  const canOperate = useHasPermission("pipeline:operate");
+  const canLogs = useHasPermission("pipeline:logs");
+  const canMonitor = useHasPermission("monitoring:read");
+  const writeReason = usePermissionReason("pipeline:write") ?? "";
+  const operateReason = usePermissionReason("pipeline:operate") ?? "";
+  const logsReason = usePermissionReason("pipeline:logs") ?? "";
+  const monitorReason = usePermissionReason("monitoring:read") ?? "";
 
   const navigateTo = (url: string) => {
     navigate(url);
@@ -552,24 +562,40 @@ const Pipelines: React.FunctionComponent = () => {
       title: t("pipeline:userActions.overview"),
       onClick: () => onOverviewHandler(actionData.id, actionData.name),
     },
-    {
-      title: t("pipeline:userActions.actions"),
-      onClick: () => onActionHandler(actionData.id, actionData.name),
-      isDisabled: actionData.status === "FAILED"
-    },
-    {
-      title: t("pipeline:userActions.monitoring"),
-      onClick: () => onMonitoringHandler(actionData.id, actionData.name),
-      isDisabled: actionData.status === "FAILED"
-    },
-    {
-      title: t("pipeline:userActions.logs"),
-      onClick: () => onLogViewHandler(actionData.id, actionData.name),
-    },
-    {
-      title: logAction(),
-      onClick: () => onLogDownloadHandler(actionData.id, actionData.name),
-    },
+    gateAction(
+      {
+        title: t("pipeline:userActions.actions"),
+        onClick: () => onActionHandler(actionData.id, actionData.name),
+        isDisabled: actionData.status === "FAILED",
+      },
+      canOperate,
+      operateReason
+    ),
+    gateAction(
+      {
+        title: t("pipeline:userActions.monitoring"),
+        onClick: () => onMonitoringHandler(actionData.id, actionData.name),
+        isDisabled: actionData.status === "FAILED",
+      },
+      canMonitor,
+      monitorReason
+    ),
+    gateAction(
+      {
+        title: t("pipeline:userActions.logs"),
+        onClick: () => onLogViewHandler(actionData.id, actionData.name),
+      },
+      canLogs,
+      logsReason
+    ),
+    gateAction(
+      {
+        title: logAction(),
+        onClick: () => onLogDownloadHandler(actionData.id, actionData.name),
+      },
+      canLogs,
+      logsReason
+    ),
     {
       title: isExportLoading
         ? t("downloading")
@@ -579,16 +605,23 @@ const Pipelines: React.FunctionComponent = () => {
         if (pipeline) onExportServerConfigHandler(pipeline);
       },
     },
-
     { isSeparator: true },
-    {
-      title: t("pipeline:userActions.edit"),
-      onClick: () => onEditHandler(actionData.id, actionData.name),
-    },
-    {
-      title: t("pipeline:userActions.delete"),
-      onClick: () => onDeleteHandler(actionData.id, actionData.name),
-    },
+    gateAction(
+      {
+        title: t("pipeline:userActions.edit"),
+        onClick: () => onEditHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
+    gateAction(
+      {
+        title: t("pipeline:userActions.delete"),
+        onClick: () => onDeleteHandler(actionData.id, actionData.name),
+      },
+      canWrite,
+      writeReason
+    ),
   ];
 
   return (
@@ -680,7 +713,8 @@ const Pipelines: React.FunctionComponent = () => {
                           </ToolbarGroup>
                           <ToolbarItem>
                             <ToggleGroup aria-label="Icon variant toggle group">
-                              <Button
+                              <PermissionButton
+                                permission="pipeline:write"
                                 variant="primary"
                                 icon={<RhUiAddCircleIcon />}
                                 onClick={() =>
@@ -691,7 +725,7 @@ const Pipelines: React.FunctionComponent = () => {
                                 {t("addButton", {
                                   val: t("pipeline:pipeline"),
                                 })}
-                              </Button>
+                              </PermissionButton>
                             </ToggleGroup>
                           </ToolbarItem>
                           <ToolbarGroup align={{ default: "alignEnd" }}>
@@ -767,7 +801,8 @@ const Pipelines: React.FunctionComponent = () => {
                                 </Td>
                                 <Td modifier="fitContent" hasAction style={{ alignContent: "center" }}>
                                   {instance.status === "FAILED" && (
-                                    <Button
+                                    <PermissionButton
+                                      permission="pipeline:operate"
                                       variant="secondary"
                                       size="sm"
                                       isLoading={restartingPipelineId === instance.id}
@@ -775,7 +810,7 @@ const Pipelines: React.FunctionComponent = () => {
                                       onClick={() => void onRestartHandler(instance)}
                                     >
                                       {t("pipeline:userActions.restart")}
-                                    </Button>
+                                    </PermissionButton>
                                   )}
                                 </Td>
                                 <Td dataLabel={t("actions")} isActionCell style={{ alignContent: "center" }}>

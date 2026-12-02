@@ -46,6 +46,8 @@ import {
 } from "@support/featureFlag";
 import { PageHeader } from "@patternfly/react-component-groups";
 import { useNotification } from "../../appLayout/AppNotificationContext";
+import { PermissionDenied } from "../../auth/SessionScreens";
+import { useHasPermission } from "../../auth/PermissionButton";
 import { InfoAltIcon, RhUiPathIcon, RhUiPauseCircleIcon, RhUiRunningIcon } from "@patternfly/react-icons";
 import ApiError from "../../components/ApiError";
 import { pipelinePath } from "../../apis/endpoints";
@@ -65,6 +67,14 @@ const PipelineDetails: React.FunctionComponent = () => {
     detailsTab: string;
   }>();
   const { t } = useTranslation();
+  const canLogs = useHasPermission("pipeline:logs");
+  const canMonitor = useHasPermission("monitoring:read");
+  const canOperate = useHasPermission("pipeline:operate");
+  const canWrite = useHasPermission("pipeline:write");
+  const permissionTip = (permission: string, allowed: boolean) =>
+    allowed ? undefined : (
+      <Tooltip content={t("auth.requiresPermission", { permission })} />
+    );
   const navigate = useNavigate();
   const { addNotification } = useNotification();
   const updatePipeline = useUpdateResource();
@@ -338,7 +348,8 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"monitoring"}
                 title={monitoringTabTitle}
                 tabContentId={`tabContent${"monitoring"}`}
-                isDisabled={pipeline?.status === "FAILED"}
+                isDisabled={pipeline?.status === "FAILED" || !canMonitor}
+                tooltip={permissionTip("monitoring:read", canMonitor)}
               />
             )}
             {isPipelineTabEnabled("logs") && (
@@ -346,6 +357,8 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"logs"}
                 title={logsTabTitle}
                 tabContentId={`tabContent${"logs"}`}
+                isDisabled={!canLogs}
+                tooltip={permissionTip("pipeline:logs", canLogs)}
               />
             )}
             {isPipelineTabEnabled("snapshots") && (
@@ -353,6 +366,8 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"snapshots"}
                 title={snapshotsTabTitle}
                 tabContentId={`tabContent${"snapshots"}`}
+                isDisabled={!canMonitor}
+                tooltip={permissionTip("monitoring:read", canMonitor)}
               />
             )}
             {isPipelineTabEnabled("action") && (
@@ -360,13 +375,16 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"action"}
                 title={actionTabTitle}
                 tabContentId={`tabContent${"action"}`}
-                isDisabled={pipeline?.status === "FAILED"}
+                isDisabled={pipeline?.status === "FAILED" || !canOperate}
+                tooltip={permissionTip("pipeline:operate", canOperate)}
               />
             )}
             <Tab
               eventKey={"edit"}
               title={editTabTitle}
               tabContentId={`tabContent${"edit"}`}
+              isDisabled={!canWrite}
+              tooltip={permissionTip("pipeline:write", canWrite)}
             />
 
           </Tabs>
@@ -389,7 +407,7 @@ const PipelineDetails: React.FunctionComponent = () => {
               )}
             </TabContentBody>
           </TabContent>
-          {isPipelineTabEnabled("snapshots") && (
+          {isPipelineTabEnabled("snapshots") && canMonitor && (
             <TabContent
               key={"snapshots"}
               eventKey={"snapshots"}
@@ -405,7 +423,7 @@ const PipelineDetails: React.FunctionComponent = () => {
               </TabContentBody>
             </TabContent>
           )}
-          {isPipelineTabEnabled("logs") && (
+          {isPipelineTabEnabled("logs") && canLogs && (
             <TabContent
               key={"logs"}
               eventKey={"logs"}
@@ -422,6 +440,7 @@ const PipelineDetails: React.FunctionComponent = () => {
               </TabContentBody>
             </TabContent>
           )}
+          {canWrite && (
           <TabContent
             key={"edit"}
             eventKey={"edit"}
@@ -445,7 +464,8 @@ const PipelineDetails: React.FunctionComponent = () => {
               )}
             </TabContentBody>
           </TabContent>
-          {isPipelineTabEnabled("action") && (
+          )}
+          {isPipelineTabEnabled("action") && canOperate && (
             <TabContent
               key={"action"}
               eventKey={"action"}
@@ -458,7 +478,7 @@ const PipelineDetails: React.FunctionComponent = () => {
               </TabContentBody>
             </TabContent>
           )}
-          {isPipelineTabEnabled("monitoring") && (
+          {isPipelineTabEnabled("monitoring") && canMonitor && (
             <TabContent
               key={"monitoring"}
               eventKey={"monitoring"}
@@ -471,6 +491,11 @@ const PipelineDetails: React.FunctionComponent = () => {
               </TabContentBody>
             </TabContent>
           )}
+          {activeTabKey === "logs" && !canLogs && <PermissionDenied permission="pipeline:logs" />}
+          {activeTabKey === "snapshots" && !canMonitor && <PermissionDenied permission="monitoring:read" />}
+          {activeTabKey === "monitoring" && !canMonitor && <PermissionDenied permission="monitoring:read" />}
+          {activeTabKey === "action" && !canOperate && <PermissionDenied permission="pipeline:operate" />}
+          {activeTabKey === "edit" && !canWrite && <PermissionDenied permission="pipeline:write" />}
         </PageSection>
       </>
     </SnapshotProgressProvider>
