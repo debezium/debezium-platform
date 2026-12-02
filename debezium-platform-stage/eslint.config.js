@@ -30,6 +30,12 @@ export default [
     },
   },
   {
+    files: ['public/theme-init.js'],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+  },
+  {
     ignores: ['dist'],
   },
 ];
