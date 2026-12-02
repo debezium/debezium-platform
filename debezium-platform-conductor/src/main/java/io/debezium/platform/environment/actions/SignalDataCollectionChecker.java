@@ -29,7 +29,7 @@ public class SignalDataCollectionChecker {
                     List.of(table.toString()),
                     true, true, true, false,
                     raw -> jdbcConnection,
-                    tableId -> tableId.table().equalsIgnoreCase(tableName),
+                    tableId -> tableId.identifier().equalsIgnoreCase(table.identifier()),
                     (c, s, t, column) -> true);
 
             return SignalDataCollectionValidator.validate(request).isValid();
