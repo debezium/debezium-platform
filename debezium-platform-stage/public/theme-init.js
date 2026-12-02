@@ -13,7 +13,7 @@
     if (localStorage.getItem("glassMode") === "true") {
       document.documentElement.classList.add("pf-v6-theme-glass");
     }
-  } catch (e) {
+  } catch {
     // Fail silently if localStorage is not available
   }
 })();
