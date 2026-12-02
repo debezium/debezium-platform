@@ -28,6 +28,7 @@ import io.debezium.platform.domain.views.Connection;
 import io.debezium.platform.environment.actions.SignalDataCollectionChecker;
 import io.debezium.platform.environment.database.DatabaseConnectionConfiguration;
 import io.debezium.platform.environment.database.DatabaseConnectionFactory;
+import io.debezium.platform.environment.database.DatabaseType;
 import io.debezium.relational.TableId;
 
 @ApplicationScoped
@@ -91,19 +92,21 @@ public class JdbcSourceInspector implements SourceInspector {
             return new SignalDataCollectionVerifyResponse(false, SIGNAL_DATA_COLLECTION_NAME_REQUIRED_MESSAGE);
         }
 
-        var table = TableId.parse(fullyQualifiedTableName, false);
-        if (table == null) {
+        DatabaseConnectionConfiguration databaseConnectionConfiguration = DatabaseConnectionConfiguration.from(connection);
+
+        TableId parsedTable = TableId.parse(fullyQualifiedTableName, false);
+        if (parsedTable == null) {
             LOGGER.warn("Unable to parse signal data collection name {}", fullyQualifiedTableName);
             return new SignalDataCollectionVerifyResponse(false, SIGNAL_DATA_COLLECTION_NAME_REQUIRED_MESSAGE);
         }
 
-        DatabaseConnectionConfiguration databaseConnectionConfiguration = DatabaseConnectionConfiguration.from(connection);
+        TableId table = signalTableId(parsedTable, databaseConnectionConfiguration);
 
         try (JdbcConnection jdbcConnection = databaseConnectionFactory.create(databaseConnectionConfiguration)) {
 
             boolean isConform = signalDataCollectionChecker.verifyTableStructure(
                     jdbcConnection.connection(),
-                    databaseConnectionConfiguration.database(),
+                    table.catalog(),
                     table.schema(),
                     table.table());
 
@@ -117,6 +120,22 @@ public class JdbcSourceInspector implements SourceInspector {
             LOGGER.error("Unable to verify signal data collection", e);
             return new SignalDataCollectionVerifyResponse(false, e.getMessage());
         }
+    }
+
+    private TableId signalTableId(TableId parsed, DatabaseConnectionConfiguration configuration) {
+        String catalog = parsed.catalog();
+        String schema = parsed.schema();
+
+        if (catalog == null) {
+            DatabaseType type = configuration.databaseType();
+            boolean onePart = schema == null;
+            if (type == DatabaseType.SQLSERVER || type == DatabaseType.POSTGRESQL
+                    || ((type == DatabaseType.MYSQL || type == DatabaseType.MARIADB) && onePart)) {
+                catalog = configuration.database();
+            }
+        }
+
+        return new TableId(catalog, schema, parsed.table());
     }
 
     private CatalogNode extractCatalogNode(Map.Entry<String, Map<String, List<CollectionNode>>> catalogEntry) {

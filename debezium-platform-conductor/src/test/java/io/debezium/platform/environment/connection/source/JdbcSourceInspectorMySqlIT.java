@@ -70,6 +70,24 @@ class JdbcSourceInspectorMySqlIT {
                 .contains(DATABASE, OTHER_DATABASE);
     }
 
+    @Test
+    @FixFor("debezium/dbz#3066")
+    void shouldNotValidateASignalTableFromAnotherDatabase() throws Exception {
+        prepareDatabases();
+        executeSql("DROP TABLE IF EXISTS " + DATABASE + ".signal;" +
+                "CREATE TABLE IF NOT EXISTS " + OTHER_DATABASE
+                + ".signal (id VARCHAR(42) PRIMARY KEY, type VARCHAR(32) NOT NULL, data VARCHAR(2048) NULL);");
+
+        assertThat(sourceInspector.verifyDataCollectionStructure(connection(null), DATABASE + ".signal").exists())
+                .isFalse();
+
+        executeSql("CREATE TABLE IF NOT EXISTS " + DATABASE
+                + ".signal (id VARCHAR(42) PRIMARY KEY, type VARCHAR(32) NOT NULL, data VARCHAR(2048) NULL);");
+
+        assertThat(sourceInspector.verifyDataCollectionStructure(connection(null), DATABASE + ".signal").exists())
+                .isTrue();
+    }
+
     private void prepareDatabases() throws Exception {
         MySQLContainer container = mysqlContainer();
 
@@ -79,6 +97,11 @@ class JdbcSourceInspectorMySqlIT {
                         "CREATE DATABASE IF NOT EXISTS " + OTHER_DATABASE + ";" +
                         "CREATE TABLE IF NOT EXISTS " + OTHER_DATABASE + ".orders (id INT PRIMARY KEY);" +
                         "GRANT ALL ON *.* TO 'test'@'%'; FLUSH PRIVILEGES;");
+    }
+
+    private void executeSql(String sql) throws Exception {
+        var result = mysqlContainer().execInContainer("mysql", "-uroot", "-ptest", "-e", sql);
+        assertThat(result.getExitCode()).as(result.getStderr()).isZero();
     }
 
     private Connection connection(String database) {
