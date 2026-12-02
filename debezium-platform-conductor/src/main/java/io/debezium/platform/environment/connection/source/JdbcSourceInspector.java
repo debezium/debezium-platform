@@ -18,7 +18,6 @@ import jakarta.inject.Named;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.debezium.connector.binlog.jdbc.BinlogConnectorConnection;
 import io.debezium.jdbc.JdbcConnection;
 import io.debezium.platform.data.dto.CatalogNode;
 import io.debezium.platform.data.dto.CollectionNode;
@@ -71,10 +70,7 @@ public class JdbcSourceInspector implements SourceInspector {
 
         Map<String, Map<String, List<CollectionNode>>> hierarchicalData = new HashMap<>();
 
-        // getAllTableIds of MySQL and MariaDB ignores the catalog and lists every database of the server
-        Set<TableId> tableIds = connection instanceof BinlogConnectorConnection && database != null
-                ? connection.readTableNames(database, null, null, new String[]{ "TABLE" })
-                : connection.getAllTableIds(connection.database());
+        Set<TableId> tableIds = connection.getAllTableIds(database);
         tableIds.forEach(tableId -> {
             CollectionNode collectionNode = new CollectionNode(tableId.table(), tableId.identifier());
 
