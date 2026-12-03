@@ -55,7 +55,7 @@ public class JdbcSourceInspector implements SourceInspector {
         DatabaseConnectionConfiguration databaseConnectionConfiguration = DatabaseConnectionConfiguration.from(connectionConfig);
         try (JdbcConnection jdbcConnection = databaseConnectionFactory.create(databaseConnectionConfiguration)) {
 
-            List<CatalogNode> catalogs = getAllTableNames(jdbcConnection, databaseConnectionConfiguration.database()).entrySet().stream()
+            List<CatalogNode> catalogs = getAllTableNames(jdbcConnection, databaseConnectionConfiguration.database(), databaseConnectionConfiguration.databaseType()).entrySet().stream()
                     .map(this::extractCatalogNode)
                     .toList();
 
@@ -67,13 +67,13 @@ public class JdbcSourceInspector implements SourceInspector {
         }
     }
 
-    private Map<String, Map<String, List<CollectionNode>>> getAllTableNames(JdbcConnection connection, String database) throws SQLException {
+    private Map<String, Map<String, List<CollectionNode>>> getAllTableNames(JdbcConnection connection, String database, DatabaseType databaseType) throws SQLException {
 
         Map<String, Map<String, List<CollectionNode>>> hierarchicalData = new HashMap<>();
 
         Set<TableId> tableIds = connection.getAllTableIds(database);
         tableIds.forEach(tableId -> {
-            CollectionNode collectionNode = new CollectionNode(tableId.table(), tableId.identifier());
+            CollectionNode collectionNode = new CollectionNode(tableId.table(), getQualifiedName(tableId, databaseType));
 
             hierarchicalData
                     .computeIfAbsent(tableId.catalog(), k -> new HashMap<>())
@@ -82,6 +82,15 @@ public class JdbcSourceInspector implements SourceInspector {
         });
 
         return hierarchicalData;
+    }
+
+    static String getQualifiedName(TableId tableId, DatabaseType databaseType) {
+        return switch (databaseType) {
+            case SQLSERVER, ORACLE -> tableId.schema() != null
+                    ? tableId.schema() + "." + tableId.table()
+                    : tableId.identifier();
+            default -> tableId.identifier();
+        };
     }
 
     @Override
