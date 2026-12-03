@@ -44,6 +44,8 @@ import {
 } from "@patternfly/react-table";
 import { FilterIcon, RhUiAddCircleIcon, RhUiTaskIcon, SearchIcon } from "@patternfly/react-icons";
 import { useQueryClient } from "@tanstack/react-query";
+import { gateAction } from "../../auth/permissions";
+import { PermissionButton, useHasPermission, usePermissionReason } from "../../auth/PermissionButton";
 import { useNavigate } from "react-router-dom";
 import PageHeader from "@components/PageHeader";
 import { useNotification } from "../../appLayout/AppNotificationContext";
@@ -92,6 +94,8 @@ const SEVERITY_RANK: Record<AlertSeverity, number> = {
 const AlertRules: React.FC<AlertRulesProps> = ({ firingRuleIds }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const canWrite = useHasPermission("alert:write");
+  const writeReason = usePermissionReason("alert:write") ?? "";
   const queryClient = useQueryClient();
   const { addNotification } = useNotification();
 
@@ -231,16 +235,19 @@ const AlertRules: React.FC<AlertRulesProps> = ({ firingRuleIds }) => {
   };
 
   const rowActions = (rule: AlertRule): IAction[] => [
-
-    {
-      title: rule.enabled ? "Disable" : "Enable",
-      onClick: () => {
-        void toggleEnabled(rule);
+    gateAction(
+      {
+        title: rule.enabled ? "Disable" : "Enable",
+        onClick: () => {
+          void toggleEnabled(rule);
+        },
       },
-    },
+      canWrite,
+      writeReason
+    ),
     { isSeparator: true },
-    { title: "Edit", onClick: () => openEditPage(rule) },
-    { title: "Delete", onClick: () => requestDelete(rule) },
+    gateAction({ title: "Edit", onClick: () => openEditPage(rule) }, canWrite, writeReason),
+    gateAction({ title: "Delete", onClick: () => requestDelete(rule) }, canWrite, writeReason),
   ];
 
   if (isLoading || pipelinesLoading) {
@@ -326,9 +333,9 @@ const AlertRules: React.FC<AlertRulesProps> = ({ firingRuleIds }) => {
                     </ToolbarItem>
                   </ToolbarGroup>
                   <ToolbarItem>
-                    <Button variant="primary" icon={<RhUiAddCircleIcon />} onClick={openCreatePage}>
+                    <PermissionButton permission="alert:write" variant="primary" icon={<RhUiAddCircleIcon />} onClick={openCreatePage}>
                       Add rule
-                    </Button>
+                    </PermissionButton>
                   </ToolbarItem>
                   <ToolbarItem align={{ default: "alignEnd" }}>
                     <Content component={ContentVariants.small}>
@@ -426,14 +433,15 @@ const AlertRules: React.FC<AlertRulesProps> = ({ firingRuleIds }) => {
           secondaryMessage=""
           icon={RhUiTaskIcon as React.ComponentType<unknown>}
           primaryAction={
-            <Button
+            <PermissionButton
+              permission="alert:write"
               variant="primary"
               icon={<RhUiAddCircleIcon />}
               data-tour="add-source"
               onClick={openCreatePage}
             >
               {t('addButton', { val: "rule" })}
-            </Button>
+            </PermissionButton>
           }
         />
       )}

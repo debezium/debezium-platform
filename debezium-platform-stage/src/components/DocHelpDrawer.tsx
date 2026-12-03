@@ -16,6 +16,7 @@ import {
 } from "@patternfly/react-core";
 import { ExternalLinkAltIcon } from "@patternfly/react-icons";
 import { DocMapping, resolveDocMapping } from "../docs/docMappings";
+import { isOidcConfigured } from "../config";
 import { useDocHelp } from "./DocHelpContext";
 import "./DocHelpDrawer.css";
 
@@ -28,6 +29,7 @@ function docHref(mapping: DocMapping): string {
 const DocHelpDrawer: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
+  const embedDocs = !isOidcConfigured();
   const { isDocHelpOpen, closeDocHelp } = useDocHelp();
   const { pathname } = useLocation();
   const activeMapping = resolveDocMapping(pathname);
@@ -143,6 +145,10 @@ const DocHelpDrawer: React.FC<{ children: React.ReactNode }> = ({
       </div>
     </DrawerPanelContent>
   );
+
+  if (!embedDocs) {
+    return <>{children}</>;
+  }
 
   return (
     <Drawer isExpanded={isDocHelpOpen} position="end">

@@ -27,6 +27,7 @@ import { detectAndParseFormat } from "../../utils/formatCodeUtils";
 import { useData } from "@appContext/AppContext";
 import style from "../../styles/createConnector.module.css";
 import { catalogDescriptorPath, sourcesPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 interface CreateSourceProps {
   modelLoaded?: boolean;
@@ -236,7 +237,8 @@ const CreateSource: React.FunctionComponent<CreateSourceProps> = ({
         <ActionList>
           <ActionListGroup>
             <ActionListItem>
-              <Button
+              <PermissionButton
+                permission="source:write"
                 variant="primary"
                 isLoading={isLoading}
                 isDisabled={isLoading || (editorSelected === "form-editor" && (isSchemaLoading || !!schemaError))}
@@ -251,7 +253,7 @@ const CreateSource: React.FunctionComponent<CreateSourceProps> = ({
                 }}
               >
                 {t("source:create.title")}
-              </Button>
+              </PermissionButton>
             </ActionListItem>
             <ActionListItem>
               {modelLoaded ? (

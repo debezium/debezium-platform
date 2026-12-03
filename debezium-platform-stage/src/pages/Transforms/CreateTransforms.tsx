@@ -20,6 +20,7 @@ import CreateTransformForm, {
   CreateTransformFormHandle,
 } from "@components/CreateTransformForm";
 import { transformsPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 export interface ICreateTransformsProps {
   modelLoaded?: boolean;
@@ -136,7 +137,8 @@ const CreateTransforms: React.FunctionComponent<ICreateTransformsProps> = ({
         <ActionList>
           <ActionListGroup>
             <ActionListItem>
-              <Button
+              <PermissionButton
+                permission="transform:write"
                 variant="primary"
                 isLoading={isLoading}
                 isDisabled={isLoading || (!!fromId && isTransformsLoading)}
@@ -147,7 +149,7 @@ const CreateTransforms: React.FunctionComponent<ICreateTransformsProps> = ({
                 }}
               >
                 {t("transform:create.title")}
-              </Button>
+              </PermissionButton>
             </ActionListItem>
             <ActionListItem>
               {!modelLoaded && (

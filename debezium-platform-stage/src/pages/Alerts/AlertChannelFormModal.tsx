@@ -27,6 +27,7 @@ import {
   WebhookChannelConfig,
 } from "./alertsTypes";
 import { useTranslation } from "react-i18next";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 interface AlertChannelFormModalProps {
   isOpen: boolean;
@@ -328,14 +329,15 @@ const AlertChannelFormModal: React.FC<AlertChannelFormModalProps> = ({
         </Form>
       </ModalBody>
       <ModalFooter>
-        <Button
+        <PermissionButton
+          permission="alert:write"
           variant="primary"
           isDisabled={!canSubmit || isSaving}
           isLoading={isSaving}
           onClick={handleSubmit}
         >
           {isEdit ? t("alert:buttons.saveResource", { val: "channel" }) : t("alert:buttons.createResource", { val: "channel" })}
-        </Button>
+        </PermissionButton>
         <Button variant="link" isDisabled={isSaving} onClick={onClose}>
           {t("cancel")}
         </Button>

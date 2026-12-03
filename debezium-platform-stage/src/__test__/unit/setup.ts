@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import "@testing-library/jest-dom";
 import { testQueryClient } from "./test-utils";
+import { clearTokenAccess } from "../../auth/tokenAccess";
 
 // Mock localStorage before importing MSW
 const localStorageMock = {
@@ -40,6 +41,7 @@ Object.defineProperty(window, 'matchMedia', {
 beforeAll(() => server.listen());
 
 afterEach(() => {
+  clearTokenAccess();
   // Reset any request handlers that we may add during the tests,
   // so they don't affect other tests.
   server.resetHandlers();

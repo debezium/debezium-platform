@@ -2,6 +2,7 @@ import {
   EventStreamContentType,
   fetchEventSource,
 } from "@microsoft/fetch-event-source";
+import { getAccessToken, refreshAccessToken } from "../auth/tokenAccess";
 import { httpFailure, isApiRequestError } from "./client";
 
 /**
@@ -30,8 +31,8 @@ const RETRY_DELAY_MS = 3000;
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 export type EventStreamHandlers = {
-  /** One `data:` payload. */
-  onMessage: (data: string) => void;
+  /** One `data:` payload. `eventName` is the SSE event type, or `message`. */
+  onMessage: (data: string, eventName: string) => void;
   onOpen?: () => void;
   /** A transient failure. The stream will try again. */
   onRetry?: (error: unknown) => void;
@@ -40,11 +41,29 @@ export type EventStreamHandlers = {
 };
 
 /**
- * Adds `Authorization: Bearer <token>` here.
+ * Accept is fixed for the life of the subscription. The bearer token is not:
+ * `fetchEventSource` reuses this object on reconnect, so the live token is
+ * applied in {@link fetchWithAuth} instead.
  */
 const streamHeaders = (): Record<string, string> => ({
   Accept: EventStreamContentType,
 });
+
+class TokenRefreshed extends Error {
+  constructor() {
+    super("Access token refreshed");
+    this.name = "TokenRefreshed";
+  }
+}
+
+const fetchWithAuth: typeof fetch = async (input, init) => {
+  const headers = new Headers(init?.headers);
+  const token = getAccessToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  return fetch(input, { ...init, headers });
+};
 
 /**
  * The media type, without parameters. `text/event-stream; charset=utf-8` matches
@@ -107,12 +126,19 @@ export const subscribeToEventStream = (
   void fetchEventSource(url, {
     signal: controller.signal,
     headers: streamHeaders(),
+    fetch: fetchWithAuth,
     // Keep streaming while the browser tab is in the background. The default
     // drops the connection when the page is hidden, which would silently gap
     // the log view.
     openWhenHidden: true,
 
     async onopen(response) {
+      if (response.status === 401) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          throw new TokenRefreshed();
+        }
+      }
       const contentType = response.headers.get("content-type") ?? "";
       if (response.ok && mediaType(contentType) === EventStreamContentType) {
         handlers.onOpen?.();
@@ -127,7 +153,7 @@ export const subscribeToEventStream = (
       if (typeof event.retry === "number") {
         sawServerRetry = true;
       }
-      handlers.onMessage(event.data);
+      handlers.onMessage(event.data, event.event || "message");
     },
 
     onclose() {
@@ -140,6 +166,10 @@ export const subscribeToEventStream = (
     },
 
     onerror(error) {
+      // A refreshed token is not a failure the log view should surface.
+      if (error instanceof TokenRefreshed) {
+        return 0;
+      }
       // Throwing stops retrying; returning a number schedules a reconnect.
       if (isFatal(error)) {
         throw error;

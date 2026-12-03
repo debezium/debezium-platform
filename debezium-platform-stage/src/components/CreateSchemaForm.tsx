@@ -105,6 +105,7 @@ import {
 import "./CreateSchemaForm.css";
 import { AdditionalPropertiesRows } from "./AdditionalPropertiesRows";
 import { catalogPath, sourceSignalsVerifyPath, connectionsPath, connectionCollectionsPath } from "../apis/endpoints";
+import { PermissionButton } from "../auth/PermissionButton";
 
 interface connectionsList extends Connection {
   role: string;
@@ -1411,18 +1412,19 @@ const CreateSchemaForm = React.forwardRef<
         </ModalBody>
         <ModalFooter>
           {signalVerified ? (
-            <Button variant="primary" isLoading={isSignalLoading} onClick={configureSignalCollection}>
+            <PermissionButton permission="source:write" variant="primary" isLoading={isSignalLoading} onClick={configureSignalCollection}>
               {t("done")}
-            </Button>
+            </PermissionButton>
           ) : (
-            <Button
+            <PermissionButton
+              permission="source:write"
               variant="primary"
               isLoading={isSignalLoading}
               isDisabled={!signalCollectionNameVerify.trim()}
               onClick={verifySignalsHandler}
             >
               {t("verify")}
-            </Button>
+            </PermissionButton>
           )}
           <Button variant="link" onClick={handleSignalModalToggle}>
             {t("cancel")}

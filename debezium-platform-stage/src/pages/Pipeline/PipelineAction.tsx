@@ -13,6 +13,7 @@ import './PipelineAction.css';
 import TableViewComponent from '../../components/TableViewComponent';
 import ApiComponentError from '../../components/ApiComponentError';
 import { sourcePath, connectionCollectionsPath, pipelineSignalsPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 const getSignalActions = () => {
     const placeholder = {
@@ -472,7 +473,7 @@ const PipelineAction: React.FC<PipelineActionProps> = ({
                         {
                             pipelineAction !== "" && pipelineAction !== "please choose" && (
                                 <ActionGroup>
-                                    <Button variant="primary" type="submit" isLoading={isLoading} isDisabled={isLoading}>{t("submit")}</Button>
+                                    <PermissionButton permission="pipeline:operate" variant="primary" type="submit" isLoading={isLoading} isDisabled={isLoading}>{t("submit")}</PermissionButton>
                                     {/* <Button variant="link">{t("clear")}</Button> */}
                                 </ActionGroup>
                             )

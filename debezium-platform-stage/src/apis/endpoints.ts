@@ -6,6 +6,8 @@ import { API_URL } from "../utils/constants";
  */
 const apiUrl = (path: string): string => `${API_URL}${path}`;
 
+export const mePath = (): string => apiUrl("/api/me");
+
 /** Call sites sometimes interpolate an id before it is known. The URL text matches the old templates. */
 type PathId = string | number | null | undefined;
 

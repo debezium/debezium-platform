@@ -36,6 +36,7 @@ import EditConfirmationModel from "../components/EditConfirmationModel";
 import { getActivePipelineCount } from "@components/UsedIn";
 import { resolveTransformPageViewMode, transformPageNavState } from "./transformPageNavigation";
 import { transformsPath, transformPath, pipelinesPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 export interface IEditTransformsProps {
   onSelection?: (selection: TransformData) => void;
@@ -331,7 +332,8 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
           <ActionList>
             <ActionListGroup>
               <ActionListItem>
-                <Button
+                <PermissionButton
+                  permission="transform:write"
                   variant="primary"
                   isLoading={isLoading}
                   isDisabled={isLoading}
@@ -342,7 +344,7 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
                   }}
                 >
                   {t("saveChanges")}
-                </Button>
+                </PermissionButton>
               </ActionListItem>
               <ActionListItem>
                 <Button variant="link" onClick={() => setViewMode(true)}>

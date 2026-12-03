@@ -1,3 +1,4 @@
+import { subscribeToEventStream } from "./streams";
 import { fetchData } from "./apis";
 import { requestErrorMessage } from "./client";
 import {
@@ -325,26 +326,16 @@ const SNAPSHOT_PROGRESS_EVENT = "snapshot-progress";
 export const subscribeSnapshotProgress = (
   pipelineId: string,
   onProgress: (progress: SnapshotProgressResponse) => void
-): (() => void) => {
-  const source = new EventSource(snapshotProgressStreamPath(pipelineId));
-
-  const onEvent = (event: Event) => {
-    const data = (event as MessageEvent<string>).data;
-    if (typeof data !== "string" || data.length === 0) {
-      return;
-    }
-
-    try {
-      onProgress(normalizeSnapshotProgress(JSON.parse(data) as RawSnapshotProgress));
-    } catch {
-      // A later full-state event replaces a malformed one.
-    }
-  };
-
-  source.addEventListener(SNAPSHOT_PROGRESS_EVENT, onEvent);
-
-  return () => {
-    source.removeEventListener(SNAPSHOT_PROGRESS_EVENT, onEvent);
-    source.close();
-  };
-};
+): (() => void) =>
+  subscribeToEventStream(snapshotProgressStreamPath(pipelineId), {
+    onMessage: (data, eventName) => {
+      if (eventName !== SNAPSHOT_PROGRESS_EVENT || data.length === 0) {
+        return;
+      }
+      try {
+        onProgress(normalizeSnapshotProgress(JSON.parse(data) as RawSnapshotProgress));
+      } catch {
+        // A later full-state event replaces a malformed one.
+      }
+    },
+  });

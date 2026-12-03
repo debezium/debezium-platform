@@ -28,6 +28,7 @@ import SchemaReviewView from "@components/SchemaReviewView";
 import EditConfirmationModel from "../components/EditConfirmationModel";
 import { resolveDestinationPageViewMode } from "./destinationPageNavigation";
 import { catalogDescriptorPath, destinationsPath, destinationPath } from "../../apis/endpoints";
+import { PermissionButton } from "../../auth/PermissionButton";
 
 const EditDestination: React.FunctionComponent = () => {
   const { t } = useTranslation();
@@ -272,7 +273,8 @@ const EditDestination: React.FunctionComponent = () => {
           <ActionList>
             <ActionListGroup>
               <ActionListItem>
-                <Button
+                <PermissionButton
+                  permission="destination:write"
                   variant="primary"
                   isLoading={isLoading}
                   isDisabled={isLoading || isSchemaLoading || !!schemaError}
@@ -283,7 +285,7 @@ const EditDestination: React.FunctionComponent = () => {
                   }}
                 >
                   {t("saveChanges")}
-                </Button>
+                </PermissionButton>
               </ActionListItem>
               <ActionListItem>
                 <Button variant="link" onClick={() => setViewMode(true)}>

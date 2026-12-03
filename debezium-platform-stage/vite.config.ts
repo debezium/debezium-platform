@@ -6,6 +6,8 @@ import tsconfigPaths from 'vite-tsconfig-paths';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const API_URL = env.CONDUCTOR_URL || 'http://localhost:8080';
+  const OIDC_ISSUER = env.OIDC_ISSUER || '';
+  const OIDC_CLIENT_ID = env.OIDC_CLIENT_ID || '';
   const PORT = parseInt(env.VITE_PORT || '3000');
 
   if (mode === 'development') {
@@ -20,6 +22,8 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tsconfigPaths()],
     define: {
       'import.meta.env.CONDUCTOR_URL': JSON.stringify(API_URL),
+      'import.meta.env.OIDC_ISSUER': JSON.stringify(OIDC_ISSUER),
+      'import.meta.env.OIDC_CLIENT_ID': JSON.stringify(OIDC_CLIENT_ID),
     },
     server: {
       proxy: {
