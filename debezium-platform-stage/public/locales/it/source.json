@@ -1,7 +1,7 @@
 {
     "source": "Fonte",
     "page": {
-        "description": "Elenca le fonti disponibili configurate nel cluster che trasmettono eventi di modifica da un database di origine. Puoi cercare una fonte per nome o ordinare l’elenco in base al numero di pipeline attive che la utilizzano."
+        "description": "Visualizza le origini configurate per trasmettere gli eventi di modifica dai database di origine. Cerca per nome o ordina in base al numero di pipeline attive che utilizzano ciascuna origine."
     },
     "create": {
         "title": "Crea fonte",

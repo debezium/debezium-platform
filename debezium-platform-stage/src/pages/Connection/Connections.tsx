@@ -227,7 +227,7 @@ const Connections: React.FunctionComponent<IConnectionsProps> = () => {
                 <>
                   <PageHeader
                     title={"Connection"}
-                    description={"Lists the available connections. You can search a connection by its name or sort the list by source or destination connection type."}
+                    description={t("connection:page.description")}
                   />
                   <PageSection>
                     <Card className="destination-card">

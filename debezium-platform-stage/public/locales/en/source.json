@@ -1,7 +1,7 @@
 {
     "source": "source",
     "page": {
-        "description": "View the available sources configured to stream change events from source databases. You can search by name or sort the list by the number of active pipelines using each source."
+        "description": "View the sources configured to stream change events from source databases. Search by name or sort by the number of active pipelines using each source."
     },
     "create": {
         "title": "Create source",

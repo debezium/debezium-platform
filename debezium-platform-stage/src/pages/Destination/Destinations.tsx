@@ -253,7 +253,7 @@ const Destinations: React.FunctionComponent = () => {
               ) : (
                 <EmptyStatus
                   heading={t("emptyState.title", { val: t("destination:destination") })}
-                  primaryMessage={t("emptyState.description", { val: t("destination:destination") })}
+                  primaryMessage={t("emptyState.description.destination")}
                   secondaryMessage=""
                   icon={RhUiDataSinkIcon as React.ComponentType<unknown>}
                   primaryAction={

@@ -133,7 +133,7 @@ const SourceDestinationSelectionList: React.FunctionComponent<
         variant={EmptyStateVariant.lg}
       >
         <EmptyStateBody>
-          {t("emptyState.description", { val: tableType })}
+          {t(`emptyState.description.${tableType}`)}
         </EmptyStateBody>
       </EmptyState>
     );

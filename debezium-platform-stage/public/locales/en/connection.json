@@ -2,8 +2,8 @@
     "connection": "connection",
     "page": {
         "description": "Lists the available connections. You can search a connection by its name or sort the list by source or destination connection type.",
-        "emptyStateTitle": "No Connection available",
-        "emptyStateDescription": "No connections is configured yet. Configure a one by selecting 'Add Connection' option below."
+        "emptyStateTitle": "No connections available",
+        "emptyStateDescription": "No connections are configured yet. Create a connection to save reusable settings for your source and destination connectors."
     },
     "catalog": {
         "title": "Connection catalog",

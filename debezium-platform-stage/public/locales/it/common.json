@@ -37,8 +37,15 @@
   "downloading": "Download in corso...",
   "edit": "Modifica",
   "emptyState": {
-    "description": "Nessun {{val}} è configurato per questo cluster. Per trasmettere eventi di modifica da un {{val}} puoi configurare un {{val}} facendo clic sul pulsante 'Aggiungi {{val}}'.",
-    "shortDescription": "Nessun {{val}} è configurato per questo cluster. Configurane uno selezionando l'opzione 'Crea un {{val}}' sopra.",
+    "description": {
+      "source": "Non è ancora configurata alcuna origine per questo cluster. Configura un connettore per acquisire e trasmettere gli eventi di modifica dal database di origine.",
+      "destination": "Non è ancora configurata alcuna destinazione per questo cluster. Configura una destinazione per ricevere e scrivere eventi di modifica in streaming.",
+      "transform": "Non è ancora configurata alcuna trasformazione per questo cluster. Aggiungi una trasformazione single message (SMT) per modificare gli eventi prima che vengano scritti in una destinazione.",
+      "vault": "Non è ancora configurato alcun vault per questo cluster. Crea un vault per proteggere le credenziali e le configurazioni utilizzate dai connettori."
+    },
+    "shortDescription": {
+      "transform": "Non sono ancora disponibili trasformazioni. Creane una per modificare gli eventi prima che vengano scritti in una destinazione."
+    },
     "title": "Nessun {{val}} disponibile"
   },
   "enabled": "Abilitato",

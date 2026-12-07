@@ -9,7 +9,7 @@ describe("WelcomePage", () => {
 
     expect(screen.getByText("Welcome to Stage")).toBeInTheDocument();
     expect(
-      screen.getByText(/Stage UI provide a visual tool/i),
+      screen.getByText(/The Stage UI provides visual tools/i),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create a pipeline" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Source" })).toBeInTheDocument();

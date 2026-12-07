@@ -37,8 +37,15 @@
   "downloading": "Downloading...",
   "edit": "Edit",
   "emptyState": {
-    "description": "No {{val}} is configure for this cluster yet. To streams change events from a {{val}} you can configure a {{val}} by click the 'Add {{val}}' button.",
-    "shortDescription": "No {{val}} is configure for this cluster yet. Configure a one by selecting 'Create a {{val}}' option above.",
+    "description": {
+      "source": "No source is configured for this cluster yet. Configure a source connector to capture and stream change events from a source database.",
+      "destination": "No destination is configured for this cluster yet. Configure a destination to receive and write streaming change events.",
+      "transform": "No transform is configured for this cluster yet. Add a single message transformation (SMT) to modify change events before they are written to a destination.",
+      "vault": "No vault is configured for this cluster yet. Create a vault to secure credentials and configuration used by your connectors."
+    },
+    "shortDescription": {
+      "transform": "No transforms are available yet. Create one to modify change events before they are written to a destination."
+    },
     "title": "No {{val}} available"
   },
   "enabled": "Enabled",
