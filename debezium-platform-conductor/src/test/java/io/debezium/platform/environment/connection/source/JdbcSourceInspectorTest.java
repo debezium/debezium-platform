@@ -27,12 +27,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import io.debezium.jdbc.JdbcConnection;
-import io.debezium.platform.data.dto.CollectionNode;
-import io.debezium.platform.data.dto.CollectionTree;
 import io.debezium.connector.mysql.jdbc.MySqlConnection;
 import io.debezium.connector.postgresql.connection.PostgresConnection;
+import io.debezium.jdbc.JdbcConnection;
 import io.debezium.platform.data.dto.CatalogNode;
+import io.debezium.platform.data.dto.CollectionNode;
+import io.debezium.platform.data.dto.CollectionTree;
 import io.debezium.platform.data.dto.SignalDataCollectionVerifyResponse;
 import io.debezium.platform.data.model.ConnectionEntity;
 import io.debezium.platform.domain.views.Connection;

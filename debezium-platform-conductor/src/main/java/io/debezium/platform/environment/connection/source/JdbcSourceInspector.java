@@ -55,7 +55,8 @@ public class JdbcSourceInspector implements SourceInspector {
         DatabaseConnectionConfiguration databaseConnectionConfiguration = DatabaseConnectionConfiguration.from(connectionConfig);
         try (JdbcConnection jdbcConnection = databaseConnectionFactory.create(databaseConnectionConfiguration)) {
 
-            List<CatalogNode> catalogs = getAllTableNames(jdbcConnection, databaseConnectionConfiguration.database(), databaseConnectionConfiguration.databaseType()).entrySet().stream()
+            List<CatalogNode> catalogs = getAllTableNames(jdbcConnection, databaseConnectionConfiguration.database(), databaseConnectionConfiguration.databaseType())
+                    .entrySet().stream()
                     .map(this::extractCatalogNode)
                     .toList();
 
