@@ -52,7 +52,7 @@ describe("Vaults Component", () => {
 
     expect(screen.getByText("No vault available")).toBeInTheDocument();
     expect(
-      screen.getByText(/No vault is configure for this cluster yet/),
+      screen.getByText(/No vault is configured for this cluster yet/),
     ).toBeInTheDocument();
     expect(screen.getByText("Add vault")).toBeInTheDocument();
     expect(screen.getByText("Sources")).toBeInTheDocument();

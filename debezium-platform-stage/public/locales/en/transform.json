@@ -4,7 +4,7 @@
     "noTransformAvailable": "No transform available",
     "page": {
         "title": "Transform",
-        "description": "Add a pipeline to streams change events from a pipeline database. To start select a connector below once you select a connector you can configure it using form or smart editor option. You can also search the connector by its name or toggle the catalog between the list view or card view."
+        "description": "Create and manage single message transformations that modify change events before they are written to a destination."
     },
     "create": {
         "title": "Create transform",

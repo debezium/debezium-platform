@@ -67,20 +67,20 @@
         "Enabled": "Enabled",
         "Actions": "Actions",
         "welcomeTitle": "Welcome to Stage",
-        "welcomeDescription": "Stage UI provide a visual tool to setup and operate with data pipelines where can you define the source, the destination, and any data transformations.",
-        "welcomeDescriptionSufix": "Add a pipeline to stream change event from a pipeline source database. To create a pipeline, you can select an already configured or add a new source and destination.",
+        "welcomeDescription": "The Stage UI provides visual tools to configure and manage data pipelines, including their sources, destinations, and transformations.",
+        "welcomeDescriptionSufix": "Create a pipeline to stream change events from a source database. Select an existing source and destination, or configure new ones.",
         "welcomeButtom": "Create your first pipeline",
         "designerTitle": "Pipeline designer",
-        "designerDescription": "Create a pipeline by selecting an existing source and destination, or create new ones as if needed. You can optionally add one or more transformations to apply to the pipeline.",
+        "designerDescription": "Create a pipeline by selecting an existing source and destination, or configure new ones as needed. You can optionally add one or more transformations to apply to the pipeline.",
         "viewDetailsFor": "View pipeline details for <1>{{name}}</1>"
     },
     "pipelineDesigner": {
         "changePipeline": "Change pipeline {{val}}"
     },
     "transformDrawer": {
-        "description": "List of transform to be applied to pipeline you can delete or rearrange them on specific order for them to be applied.",
+        "description": "Transforms applied to the pipeline. You can remove them or change their order.",
         "title": "Transform list",
-        "emptyState": "No transform added to the pipeline"
+        "emptyState": "No transforms have been added to the pipeline yet."
     },
     "form": {
         "title": "Pipeline configuration",

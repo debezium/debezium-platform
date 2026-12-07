@@ -3,7 +3,7 @@
   "transformations": "trasformazioni",
   "page": {
     "title": "Trasformazione",
-    "description": "Aggiungi una pipeline per trasmettere eventi di modifica da un database pipeline. Per iniziare, seleziona un connettore qui sotto; una volta selezionato, puoi configurarlo utilizzando l'opzione modulo o editor intelligente. Puoi anche cercare il connettore per nome o alternare il catalogo tra vista elenco e vista schede."
+    "description": "Crea e gestisci trasformazioni single message che modificano gli eventi prima che vengano scritti in una destinazione."
   },
   "create": {
     "title": "Crea trasformazione",

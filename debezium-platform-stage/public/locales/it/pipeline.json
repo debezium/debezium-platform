@@ -67,18 +67,18 @@
     "Enabled": "Abilitato",
     "Actions": "Azioni",
     "welcomeTitle": "Benvenuto in Stage",
-    "welcomeDescription": "L'interfaccia Stage fornisce uno strumento visivo per configurare e operare con pipeline di dati in cui puoi definire l'origine, la destinazione e qualsiasi trasformazione dei dati.",
-    "welcomeDescriptionSufix": "Aggiungi una pipeline per trasmettere eventi di modifica da un database di origine della pipeline. Per creare una pipeline, puoi selezionare un'origine e una destinazione già configurate o aggiungerne di nuove.",
+    "welcomeDescription": "L'interfaccia Stage offre strumenti visivi per configurare e gestire pipeline di dati, incluse origini, destinazioni e trasformazioni.",
+    "welcomeDescriptionSufix": "Crea una pipeline per trasmettere gli eventi di modifica da un database di origine. Seleziona un'origine e una destinazione esistenti oppure configurane di nuove.",
     "welcomeButtom": "Crea la tua prima pipeline",
     "designerTitle": "Progettista di pipeline",
-    "designerDescription": "Crea una pipeline selezionando un'origine e una destinazione esistenti o creandone di nuove se necessario. Puoi opzionalmente aggiungere una o più trasformazioni da applicare alla pipeline.",
+    "designerDescription": "Crea una pipeline selezionando un'origine e una destinazione esistenti oppure configurandone di nuove, se necessario. Puoi anche aggiungere una o più trasformazioni da applicare alla pipeline.",
     "viewDetailsFor": "Visualizza i dettagli della pipeline <1>{{name}}</1>"
   },
   "pipelineDesigner": {
         "changePipeline": "Cambia pipeline {{val}}"
   },
   "transformDrawer": {
-    "description": "Elenco delle trasformazioni da applicare alla pipeline. Puoi eliminarle o riordinarle in un ordine specifico per applicarle.",
+    "description": "Trasformazioni applicate alla pipeline. Puoi rimuoverle o modificarne l'ordine.",
     "title": "Elenco trasformazioni",
     "emptyState": "Nessuna trasformazione aggiunta alla pipeline"
   },
