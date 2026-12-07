@@ -73,6 +73,7 @@ import {
   getConnectorTypeName,
   getDatabaseType,
 } from "@utils/helpers";
+import { copyToClipboard } from "@utils/clipboard";
 import { useNotification } from "@appContext/index";
 import { Catalog, CatalogApiResponse, ConnectorSchema, SchemaGroup, SchemaProperty, SelectedDataListItem } from "../apis/types";
 import ConnectorImage from "./ComponentImage";
@@ -284,6 +285,16 @@ const CreateSchemaForm = React.forwardRef<
   const [signalVerified, setSignalVerified] = useState(false);
   const [signalMissingConnection, setSignalMissingConnection] = useState(false);
   const [isSignalLoading, setIsSignalLoading] = useState(false);
+  const [signalCopyTooltip, setSignalCopyTooltip] = useState(t("copy"));
+  const signalCopyTooltipResetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (signalCopyTooltipResetTimeoutRef.current) {
+        clearTimeout(signalCopyTooltipResetTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
 
@@ -332,6 +343,23 @@ const CreateSchemaForm = React.forwardRef<
     () => buildSignalCollectionSetupQuery(connectorTypeString, signalCollectionNameVerify),
     [connectorTypeString, signalCollectionNameVerify]
   );
+
+  const handleSignalQueryCopy = async (
+    _event: React.ClipboardEvent<HTMLDivElement>,
+    text?: React.ReactNode
+  ) => {
+    const query = text?.toString() ?? signalCollectionSetupQuery;
+    const copied = await copyToClipboard(query);
+
+    setSignalCopyTooltip(copied ? t("copied") : t("copyFailed"));
+    if (signalCopyTooltipResetTimeoutRef.current) {
+      clearTimeout(signalCopyTooltipResetTimeoutRef.current);
+    }
+    signalCopyTooltipResetTimeoutRef.current = setTimeout(
+      () => setSignalCopyTooltip(t("copy")),
+      2000
+    );
+  };
 
   useLayoutEffect(() => {
     if (!initialSource || !connectorSchema) {
@@ -1404,7 +1432,12 @@ const CreateSchemaForm = React.forwardRef<
               )}
             </FormGroup>
             <FormGroup label={t("source:signal.ddlQuery")} fieldId="ddl-query-name">
-              <ClipboardCopy isReadOnly hoverTip={t("copy")} clickTip={t("copied")}>
+              <ClipboardCopy
+                isReadOnly
+                hoverTip={t("copy")}
+                clickTip={signalCopyTooltip}
+                onCopy={handleSignalQueryCopy}
+              >
                 {signalCollectionSetupQuery}
               </ClipboardCopy>
             </FormGroup>
