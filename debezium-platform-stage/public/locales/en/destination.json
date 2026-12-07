@@ -1,7 +1,7 @@
 {
     "destination": "destination",
     "page": {
-        "description": "View the destinations configured to receive and write streaming change events. Search by name or sort by the number of active pipelines using each destination."
+        "description": "View the destinations configured to receive and write streaming change events. Search by name to find a destination."
     },
     "create": {
         "title": "Create destination",
