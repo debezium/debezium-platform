@@ -529,11 +529,13 @@ components:
         errorMessage:
           type: string
         activeSnapshotType:
-          $ref: "#/components/schemas/SnapshotType"
-          nullable: true
+          anyOf:
+          - $ref: "#/components/schemas/SnapshotType"
+          - type: "null"
         activeSnapshotStatus:
-          $ref: "#/components/schemas/SnapshotState"
-          nullable: true
+          anyOf:
+          - $ref: "#/components/schemas/SnapshotState"
+          - type: "null"
     PipelineStatus:
       type: string
       enum:
