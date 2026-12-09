@@ -46,11 +46,12 @@ public class KubernetesLogReader implements LogReader {
     @Override
     public synchronized void close() throws IOException {
         closed = true;
-        // The watch is closed first: readLine() holds the BufferedReader's own lock for as long as
-        // its underlying read blocks, so closing that reader first would, for a read blocked on a
-        // quiet log, wait on the very lock this close is meant to free it from. Closing the watch
-        // ends the underlying stream directly, which is what actually unblocks that read, letting it
-        // throw and release the lock before reader.close() ever needs to acquire it.
+        // The watch is closed before the reader: a blocked read holds the BufferedReader's own lock,
+        // so closing that reader first would wait on the very lock this close is meant to free.
+        // Closing the watch can end the underlying read, but fabric8's HttpClientReadableByteChannel
+        // does not wake a read already parked in await() when it is closed, so callers that need to
+        // unblock one must interrupt the reading thread, as LogStreamingService.LogStreamingTask#stop()
+        // does, rather than rely on this close().
         try {
             if (watch != null) {
                 watch.close();
@@ -65,9 +66,9 @@ public class KubernetesLogReader implements LogReader {
 
     private synchronized BufferedReader ensureReader() throws IOException {
         if (closed) {
-            // Without this, a reader closed (by LogStreamingService.LogStreamingTask#stop()) before its
-            // first read, while watch and reader are still null and so this close() closes nothing,
-            // would otherwise go on to lazily open a new, untracked watch right here instead.
+            // Without this, a reader closed before its first read, while watch and reader are still
+            // null and so close() closes nothing, would otherwise go on to lazily open a new,
+            // untracked watch right here instead.
             throw new IOException("Log reader is closed");
         }
         if (reader == null) {

@@ -46,6 +46,7 @@ public class LogStreamingService {
         private final Consumer<String> consumer;
         private final Consumer<Throwable> onFinished;
         private final AtomicReference<LogReader> activeReader;
+        private final AtomicReference<Thread> streamingThread;
 
         public LogStreamingTask(String name, Supplier<LogReader> supplier, Consumer<String> consumer, Logger logger, Consumer<Throwable> onFinished) {
             this.name = name;
@@ -55,6 +56,7 @@ public class LogStreamingService {
             this.onFinished = onFinished;
             this.state = new AtomicReference<>(State.NOT_STARTED);
             this.activeReader = new AtomicReference<>();
+            this.streamingThread = new AtomicReference<>();
         }
 
         public String getName() {
@@ -75,14 +77,22 @@ public class LogStreamingService {
                 logger.infof("Stopping log streamer for '%s'", name);
             }
             // doStream() can be blocked inside readLine(), waiting on a log that has gone quiet rather
-            // than ended, with no further line to return isRunning() to and notice the stop above:
-            // closing the reader out from under it is what forces that read to give up.
-            closeActiveReader();
+            // than ended, with no further line to return isRunning() to and notice the stop above.
+            // Interrupting that read is what forces it to give up: the Kubernetes log channel turns the
+            // interrupt into a ClosedByInterruptException. The reader must not be closed here instead:
+            // BufferedReader.close() waits on the very lock the blocked read holds, and stop() can be
+            // called from an event loop, which must never block.
+            Thread thread = streamingThread.get();
+            if (thread != null && thread != Thread.currentThread()) {
+                thread.interrupt();
+            }
         }
 
         @Override
         public void run() {
+            streamingThread.set(Thread.currentThread());
             if (!state.compareAndSet(State.NOT_STARTED, State.RUNNING)) {
+                streamingThread.set(null);
                 return;
             }
             logger.infof("Starting log streamer for '%s'", name);
@@ -95,16 +105,20 @@ public class LogStreamingService {
                 logger.infof("Finished streaming from log %s", name);
             }
             catch (IOException | RuntimeException e) {
-                // Closing the reader to force stop() out of a blocked readLine() (above) surfaces here
-                // as a failure too, even though nothing actually went wrong reading the log.
+                // Interrupting the blocked read from stop() (above) surfaces here as a failure too,
+                // even though nothing actually went wrong reading the log.
                 if (state.get() != State.STOPPED) {
                     logger.errorf(e, "Error streaming from log %s", name);
                     failure = e;
                 }
             }
             finally {
+                // The reader is closed here, on the thread that was reading it, rather than in stop():
+                // that read has already unwound, either because the log ended or because stop()
+                // interrupted it, so close() cannot wait on it.
+                state.set(State.STOPPED);
                 closeActiveReader();
-                stop();
+                streamingThread.set(null);
                 onFinished.accept(failure);
             }
         }

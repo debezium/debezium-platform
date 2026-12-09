@@ -108,8 +108,8 @@ class KubernetesLogReaderTest {
         TailPrettyLoggable loggable = mock(TailPrettyLoggable.class);
         KubernetesLogReader reader = new KubernetesLogReader(() -> loggable);
 
-        // Simulates LogStreamingService.LogStreamingTask#stop() running before the first read: nothing
-        // has been opened yet, so this closes nothing, but must still prevent one from opening later.
+        // Simulates close() running before the first read: nothing has been opened yet, so this
+        // closes nothing, but must still prevent one from opening later.
         reader.close();
 
         assertThatThrownBy(reader::readLine).isInstanceOf(IOException.class);

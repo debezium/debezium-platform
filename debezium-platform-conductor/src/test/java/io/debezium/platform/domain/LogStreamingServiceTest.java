@@ -6,11 +6,13 @@
 package io.debezium.platform.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -69,16 +71,15 @@ class LogStreamingServiceTest {
     }
 
     @Test
-    @FixFor("debezium/dbz#3004")
-    void closesTheReaderToUnblockAReadWhenStopped() throws Exception {
+    @FixFor("debezium/dbz#1463")
+    void interruptsAReadThatIsBlockedWhenStopped() throws Exception {
         CountDownLatch readingStarted = new CountDownLatch(1);
         AtomicBoolean closed = new AtomicBoolean();
+        AtomicReference<Thread> readingThread = new AtomicReference<>();
         LogReader blockingReader = new LogReader() {
-            private volatile Thread blockedThread;
-
             @Override
             public String readLine() throws IOException {
-                blockedThread = Thread.currentThread();
+                readingThread.set(Thread.currentThread());
                 readingStarted.countDown();
                 try {
                     // Stands in for a live log that has gone quiet: readLine() blocks until either a
@@ -87,7 +88,7 @@ class LogStreamingServiceTest {
                 }
                 catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    throw new IOException("closed while reading", e);
+                    throw new IOException("interrupted while reading", e);
                 }
                 return null;
             }
@@ -105,9 +106,15 @@ class LogStreamingServiceTest {
             @Override
             public void close() {
                 closed.set(true);
-                Thread thread = blockedThread;
-                if (thread != null) {
-                    thread.interrupt();
+                Thread thread = readingThread.get();
+                if (thread != null && thread != Thread.currentThread()) {
+                    try {
+                        // Mimics BufferedReader.close() waiting on the lock held by a blocked read.
+                        thread.join();
+                    }
+                    catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             }
         };
@@ -119,7 +126,9 @@ class LogStreamingServiceTest {
         taskThread.start();
         assertThat(readingStarted.await(5, TimeUnit.SECONDS)).isTrue();
 
-        task.stop();
+        // stop() must not close the reader from its own thread, where BufferedReader.close() would
+        // wait on the blocked read: it interrupts the reading thread and returns.
+        assertTimeoutPreemptively(Duration.ofSeconds(5), task::stop);
 
         taskThread.join(TimeUnit.SECONDS.toMillis(5));
         assertThat(taskThread.isAlive()).isFalse();
