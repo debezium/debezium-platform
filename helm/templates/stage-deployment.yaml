@@ -34,4 +34,10 @@ spec:
           env:
             - name: CONDUCTOR_URL
               value: {{ required "A valid domain URL required!" (include "debezium-platform.domainUrl" .) }}
+            {{- if .Values.stage.oidc.issuer }}
+            - name: OIDC_ISSUER
+              value: {{ .Values.stage.oidc.issuer | quote }}
+            - name: OIDC_CLIENT_ID
+              value: {{ required "stage.oidc.clientId is required when stage.oidc.issuer is set" .Values.stage.oidc.clientId | quote }}
+            {{- end }}
       restartPolicy: Always

@@ -262,6 +262,22 @@
                     "type": "string",
                     "enum": ["IfNotPresent", "Always", "Never"]
                 },
+                "oidc": {
+                    "type": "object",
+                    "description": "Public OIDC client for the stage UI. Leave issuer empty to keep the UI unauthenticated.",
+                    "properties": {
+                        "issuer": {
+                            "type": "string",
+                            "default": "",
+                            "description": "OIDC issuer URL. Empty disables login in the UI. Register redirect URI <origin>/callback and post-logout redirect URI <origin>."
+                        },
+                        "clientId": {
+                            "type": "string",
+                            "default": "",
+                            "description": "Public PKCE client id for the browser. Required when issuer is set. Not the conductor resource-server client."
+                        }
+                    }
+                },
                 "imagePullSecrets": {
                     "type": "array",
                     "default": [],

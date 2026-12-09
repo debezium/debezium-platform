@@ -181,7 +181,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           </MastheadBrand>
         </MastheadMain>
         <MastheadContent>
-          <Toolbar id="masthead-toggle" isStatic isFullHeight >
+          <Toolbar id="masthead-toggle" isStatic>
             <ToolbarContent style={{ display: "flex", justifyContent: "flex-end" }}>
               <ToolbarGroup
                 variant="action-group-plain"

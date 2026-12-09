@@ -289,7 +289,8 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
             <ActionList>
               <ActionListGroup>
                 <ActionListItem>
-                  <Button
+                  <PermissionButton
+                    permission="transform:write"
                     variant="primary"
                     ouiaId="Primary"
                     icon={<PencilAltIcon />}
@@ -298,16 +299,17 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
                     }}
                   >
                     {t("edit")}
-                  </Button>
+                  </PermissionButton>
                 </ActionListItem>
                 <ActionListItem>
-                  <Button
+                  <PermissionButton
+                    permission="transform:write"
                     variant="secondary"
                     isDisabled={!transformData}
                     onClick={navigateToDuplicate}
                   >
                     {t("duplicate")}
-                  </Button>
+                  </PermissionButton>
                 </ActionListItem>
               </ActionListGroup>
             </ActionList>

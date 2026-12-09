@@ -17,16 +17,54 @@ const renderAvatar = (onSignOut = vi.fn()) => {
 };
 
 describe("UserAvatar", () => {
+  it("uses a compact avatar toggle like the masthead user menu", () => {
+    renderAvatar();
+    const toggle = screen.getByRole("button", { name: "Alice Martin" });
+    expect(toggle).not.toHaveClass("pf-m-full-height");
+    expect(toggle.querySelector(".pf-v6-c-avatar")).toHaveClass("pf-m-sm");
+  });
+
   it("shows the signed-in person, their roles, and sign out", async () => {
     const user = userEvent.setup();
     renderAvatar();
 
     await user.click(screen.getByRole("button", { name: "Alice Martin" }));
     expect(screen.getByText("alice.martin@example.com")).toBeInTheDocument();
-    expect(screen.getByText("Roles: editor, finance-team")).toBeInTheDocument();
+    expect(screen.getByText("Roles")).toBeInTheDocument();
+    expect(screen.getByText("editor")).toBeInTheDocument();
+    expect(screen.getByText("finance-team")).toBeInTheDocument();
+    const identity = screen.getByRole("menuitem", { name: /Alice Martin/ });
+    expect(identity).toBeDisabled();
+    expect(identity.closest("li")).toHaveClass("user-avatar-info");
     expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "My profile" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "User management" })).not.toBeInTheDocument();
+  });
+
+  it("keeps a long role list inside the menu", async () => {
+    const user = userEvent.setup();
+    const roles = [
+      "debezium-platform-administrator",
+      "pipeline-operator",
+      "source-catalog-editor",
+      "destination-manager",
+      "vault-secret-reader",
+    ];
+    render(
+      <UserAvatar
+        displayName="Alice Martin"
+        email="alice.martin@example.com"
+        roles={roles}
+        onSignOut={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole("button", { name: "Alice Martin" }));
+
+    for (const role of roles) {
+      expect(screen.getByText(role)).toBeInTheDocument();
+    }
+    expect(document.querySelector(".user-avatar-menu")).toHaveClass("user-avatar-menu");
   });
 
   it("closes the menu from the toggle and via Escape", async () => {

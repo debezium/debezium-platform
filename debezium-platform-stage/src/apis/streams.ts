@@ -122,6 +122,9 @@ export const subscribeToEventStream = (
   let sawServerRetry = false;
   // When `Retry-After` on the response being handled expires.
   let retryDeadlineMs: number | undefined;
+  // One silent renewal until the stream opens. A second 401 means the new
+  // token was rejected too, and reconnecting again would loop.
+  let renewedSinceOpen = false;
 
   void fetchEventSource(url, {
     signal: controller.signal,
@@ -133,14 +136,16 @@ export const subscribeToEventStream = (
     openWhenHidden: true,
 
     async onopen(response) {
-      if (response.status === 401) {
+      if (response.status === 401 && !renewedSinceOpen) {
         const refreshed = await refreshAccessToken();
         if (refreshed) {
+          renewedSinceOpen = true;
           throw new TokenRefreshed();
         }
       }
       const contentType = response.headers.get("content-type") ?? "";
       if (response.ok && mediaType(contentType) === EventStreamContentType) {
+        renewedSinceOpen = false;
         handlers.onOpen?.();
         return;
       }

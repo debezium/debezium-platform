@@ -20,6 +20,14 @@ stage:
   imagePullPolicy: IfNotPresent
   # Replaces the global imagePullSecrets for the stage pod. Leave empty to inherit it.
   imagePullSecrets: []
+  # Public OIDC client for the browser. Leave the issuer empty to keep the UI
+  # unauthenticated, which is the default. 
+  # Register redirect URI <platform origin>/callback and post-logout redirect
+  # URI <platform origin> on this client. The issuer must also add the conductor
+  # audience to tokens and allow this origin on the token endpoint (CORS).
+  oidc:
+    issuer: ""
+    clientId: ""
 conductor:
   image: quay.io/debezium/platform-conductor:nightly
   imagePullPolicy: IfNotPresent

@@ -246,14 +246,15 @@ const EditDestination: React.FunctionComponent = () => {
 
           subtitle={destination?.description}
           actionMenu={
-            <Button
+            <PermissionButton
+              permission="destination:write"
               variant="secondary"
               ouiaId="edit-destination"
               icon={<PencilAltIcon />}
               onClick={() => setViewMode(false)}
             >
               {t("edit")}
-            </Button>
+            </PermissionButton>
           }
         />
       ) : (

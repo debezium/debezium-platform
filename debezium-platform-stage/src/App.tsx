@@ -14,17 +14,17 @@ function App() {
   return (
       <Router>
         <OidcBoundary>
-        <AppContextProvider>
-          <NotificationProvider>
-            <GuidedTourProvider>
-              <DocHelpProvider>
-                <AppLayout>
-                  <AppRoutes />
-                </AppLayout>
-              </DocHelpProvider>
-            </GuidedTourProvider>
-          </NotificationProvider>
-        </AppContextProvider>
+          <AppContextProvider>
+            <NotificationProvider>
+              <GuidedTourProvider>
+                <DocHelpProvider>
+                  <AppLayout>
+                    <AppRoutes />
+                  </AppLayout>
+                </DocHelpProvider>
+              </GuidedTourProvider>
+            </NotificationProvider>
+          </AppContextProvider>
         </OidcBoundary>
       </Router>
   );

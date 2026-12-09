@@ -261,10 +261,12 @@ const readBody = <T>(response: Response, options: RequestOptions): Promise<T> =>
   }
 };
 
-/** Sets Authorization on `headers` here, for every call in the app. */
-const buildInit = (options: RequestOptions): RequestInit => {
+/**
+ * Sets Authorization on `headers` here, for every call in the app.
+ */
+const buildInit = (options: RequestOptions, accessToken?: string): RequestInit => {
   const headers = new Headers(options.headers);
-  const token = getAccessToken();
+  const token = accessToken ?? getAccessToken();
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -283,23 +285,23 @@ const buildInit = (options: RequestOptions): RequestInit => {
   return init;
 };
 
-export async function request<T>(
-  url: string,
-  options: RequestOptions = {},
-  attempt = 0
-): Promise<T> {
-  let response: Response;
+const perform = async (url: string, options: RequestOptions, accessToken?: string): Promise<Response> => {
   try {
-    response = await fetch(url, buildInit(options));
+    return await fetch(url, buildInit(options, accessToken));
   } catch (cause) {
     throw networkFailure(cause);
   }
+};
 
-  // One renewal, then the same call again. A 403 is a permission answer, not a stale token.
-  if (response.status === 401 && attempt === 0) {
+export async function request<T>(url: string, options: RequestOptions = {}): Promise<T> {
+  let response = await perform(url, options);
+
+  // One renewal, then the same call again with the token it returned.
+  // A 403 is a permission answer, not a stale token.
+  if (response.status === 401) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
-      return request<T>(url, options, 1);
+      response = await perform(url, options, refreshed);
     }
   }
 

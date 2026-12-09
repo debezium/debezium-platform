@@ -136,13 +136,14 @@ const EditAlertRule: React.FunctionComponent = () => {
             </Icon>
           }
           actionMenu={
-            <Button
+            <PermissionButton
+              permission="alert:write"
               variant="secondary"
               icon={<PencilAltIcon />}
               onClick={() => setViewMode(false)}
             >
               Edit
-            </Button>
+            </PermissionButton>
           }
         />
       ) : (
