@@ -366,6 +366,57 @@ describe("subscribeToEventStream", () => {
     expect(onRetry).not.toHaveBeenCalled();
   });
 
+  it("stops when the renewed token is rejected before the stream opens", async () => {
+    const refresh = vi.fn(async () => "access-2");
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: refresh,
+    });
+    fetchEventSource.mockReturnValue(Promise.resolve());
+
+    subscribeToEventStream("/stream", { onMessage: vi.fn() });
+    const { options } = lastCall();
+
+    const first = await options
+      .onopen?.(sseResponse({ status: 401 }))
+      .catch((error: unknown) => error);
+    expect(first).toMatchObject({ name: "TokenRefreshed" });
+    expect(options.onerror?.(first)).toBe(0);
+
+    const second = await options
+      .onopen?.(sseResponse({ status: 401 }))
+      .catch((error: unknown) => error);
+    expect(second).toMatchObject({ name: "ApiRequestError", status: 401 });
+    expect(() => options.onerror?.(second)).toThrow(second);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows a later expiry to renew after the stream has opened", async () => {
+    const refresh = vi.fn(async () => "access-2");
+    registerTokenAccess({
+      getAccessToken: () => "access-1",
+      refreshAccessToken: refresh,
+    });
+    fetchEventSource.mockReturnValue(Promise.resolve());
+
+    subscribeToEventStream("/stream", { onMessage: vi.fn() });
+    const { options } = lastCall();
+
+    const first = await options
+      .onopen?.(sseResponse({ status: 401 }))
+      .catch((error: unknown) => error);
+    expect(options.onerror?.(first)).toBe(0);
+
+    await options.onopen?.(sseResponse());
+
+    const later = await options
+      .onopen?.(sseResponse({ status: 401 }))
+      .catch((error: unknown) => error);
+    expect(later).toMatchObject({ name: "TokenRefreshed" });
+    expect(options.onerror?.(later)).toBe(0);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps a 401 fatal when the session cannot be renewed", async () => {
     registerTokenAccess({
       getAccessToken: () => "access-1",

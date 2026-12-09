@@ -284,7 +284,7 @@ const PipelineDetails: React.FunctionComponent = () => {
   const statusConfig = pipeline?.status ? PIPELINE_STATUS_CONFIG[pipeline.status] : null;
 
   return (
-    <SnapshotProgressProvider pipelineId={snapshotsEnabled ? pipelineId : undefined}>
+    <SnapshotProgressProvider pipelineId={snapshotsEnabled && canMonitor ? pipelineId : undefined}>
       <>
         <PageHeader
           title={pipeline?.name}

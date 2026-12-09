@@ -1,0 +1,45 @@
+/* Account menu stays a stable width. Long role names wrap inside it. */
+.user-avatar-menu {
+  width: min(16rem, calc(100vw - 1.5rem));
+  max-width: min(16rem, calc(100vw - 1.5rem));
+}
+
+/* Keep the signed-in name readable. isDisabled only blocks click and hover. */
+.user-avatar-menu .pf-v6-c-menu__list-item.user-avatar-info {
+  --pf-v6-c-menu__item--Color: var(--pf-t--global--text--color--regular);
+  --pf-v6-c-menu__item-description--Color: var(--pf-t--global--text--color--subtle);
+  --pf-v6-c-menu__list-item--hover--BackgroundColor: transparent;
+  --pf-v6-c-menu__list-item--hover--BorderColor: transparent;
+}
+
+.user-avatar-roles-item .pf-v6-c-menu__item-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pf-t--global--spacer--xs);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+}
+
+.user-avatar-roles__label {
+  font-size: var(--pf-t--global--font--size--body--sm);
+  line-height: var(--pf-t--global--font--line-height--body);
+}
+
+.user-avatar-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-t--global--spacer--xs);
+  width: 100%;
+}
+
+.user-avatar-roles .pf-v6-c-label,
+.user-avatar-roles .pf-v6-c-label__content,
+.user-avatar-roles .pf-v6-c-label__text {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: unset;
+}

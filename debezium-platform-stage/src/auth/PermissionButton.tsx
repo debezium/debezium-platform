@@ -39,11 +39,10 @@ export const PermissionButton = ({
   if (!reason) {
     return <Button isDisabled={isDisabled} onClick={onClick} {...props} />;
   }
+  
   return (
-    <Tooltip content={reason}>
-      <span>
-        <Button {...props} isDisabled onClick={(event) => event.preventDefault()} />
-      </span>
+    <Tooltip content={reason} aria="describedby">
+      <Button {...props} isAriaDisabled />
     </Tooltip>
   );
 };

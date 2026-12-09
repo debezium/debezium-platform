@@ -396,10 +396,10 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                         <RhUiInfrastructureIcon />
                     </Icon>}
                     actionMenu={
-                        <Button variant="secondary" ouiaId="Primary" icon={<PencilAltIcon />}
+                        <PermissionButton permission="connection:write" variant="secondary" ouiaId="Primary" icon={<PencilAltIcon />}
                             onClick={() => { setViewMode(false); }}>
                             {t("edit")}
-                        </Button>
+                        </PermissionButton>
                     }
                 // icon={ <ConnectorImage connectorType={source?.type || sourceId || ""} size={35} />}
                 />

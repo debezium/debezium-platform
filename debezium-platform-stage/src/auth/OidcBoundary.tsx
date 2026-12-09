@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, type ReactNode } from "react";
+import { InMemoryWebStorage, WebStorageStateStore } from "oidc-client-ts";
+import { useCallback, useEffect, useLayoutEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AuthProvider, useAuth } from "react-oidc-context";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -13,15 +14,34 @@ import { clearTokenAccess, registerTokenAccess } from "./tokenAccess";
 
 let loginRedirectStarted = false;
 
+/**
+ * react-oidc-context catches a navigator failure, records it on `auth.error`,
+ * and resolves `null`. The promise does not reject, so `.catch` never runs.
+ * A redirect that succeeds resolves `undefined` because the page is leaving.
+ */
+const navigatorFailed = (result: unknown): boolean => result === null;
+
 const currentReturnTo = (): string => {
   const path = `${window.location.pathname}${window.location.search}`;
   return safeReturnTo(path) ?? "/";
 };
 
 /**
- * Authorization Code + PKCE. The user store is oidc-client-ts's default,
- * sessionStorage, so a reload of this tab keeps the session.
+ * Access and refresh tokens stay in memory for the life of this page.
+ * A reload drops them and the app signs in again. Created
+ * once at module scope so an AuthProvider remount — StrictMode does one on
+ * every mount in development — does not throw the session away.
  */
+const userStore = new WebStorageStateStore({ store: new InMemoryWebStorage() });
+
+/**
+ * The PKCE `code_verifier` and the OAuth `state`
+ * Set explicitly: the library default is localStorage, which would keep both past 
+ * a browser restart and share them with every other tab on this origin.
+ */
+const stateStore = new WebStorageStateStore({ store: window.sessionStorage });
+
+/** Authorization Code + PKCE. Tokens are never written to web storage. */
 export const OidcBoundary = ({ children }: { children: ReactNode }) => {
   const issuer = getOidcIssuer();
   const clientId = getOidcClientId();
@@ -38,6 +58,8 @@ export const OidcBoundary = ({ children }: { children: ReactNode }) => {
       post_logout_redirect_uri={origin}
       response_type="code"
       scope="openid profile email"
+      userStore={userStore}
+      stateStore={stateStore}
       automaticSilentRenew
       // The name claim is on the ID token. Skipping userinfo avoids a second
       // cross-origin call that the issuer may not allow from the browser.
@@ -63,8 +85,10 @@ const AuthenticatedSession = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
 
   const signOut = useCallback(() => {
-    void auth.signoutRedirect().catch(() => {
-      void auth.removeUser();
+    void auth.signoutRedirect().then((result) => {
+      if (navigatorFailed(result)) {
+        void auth.removeUser();
+      }
     });
   }, [auth]);
 
@@ -73,25 +97,33 @@ const AuthenticatedSession = ({ children }: { children: ReactNode }) => {
     loginRedirectStarted = true;
     const returnTo = currentReturnTo();
     rememberReturnTo(returnTo);
-    void auth.signinRedirect({ state: { returnTo } }).catch(() => {
-      loginRedirectStarted = false;
+    void auth.signinRedirect({ state: { returnTo } }).then((result) => {
+      if (navigatorFailed(result)) {
+        loginRedirectStarted = false;
+      }
     });
   }, [auth]);
 
-  registerTokenAccess({
-    getAccessToken: () => auth.user?.access_token,
-    refreshAccessToken: async () => {
-      try {
+  // Layout, so the token is registered before CallerGate's query effect
+  // fetches. Re-runs when the session changes and must not clear on the way
+  // out: that would drop a renewal already in flight.
+  useLayoutEffect(() => {
+    registerTokenAccess({
+      getAccessToken: () => auth.user?.access_token,
+      refreshAccessToken: async () => {
         const user = await auth.signinSilent();
-        return user?.access_token;
-      } catch {
-        beginLogin();
-        return undefined;
-      }
-    },
-  });
+        if (!user?.access_token) {
+          beginLogin();
+          return undefined;
+        }
+        return user.access_token;
+      },
+    });
+  }, [auth, beginLogin]);
 
-  useEffect(() => () => clearTokenAccess(), []);
+  // Paired with the registration above. Its own effect so a session update
+  // does not clear the bridge, including under StrictMode's setup/cleanup/setup.
+  useLayoutEffect(() => () => clearTokenAccess(), []);
 
   useEffect(() => {
     if (auth.isAuthenticated) {
@@ -123,7 +155,15 @@ const AuthenticatedSession = ({ children }: { children: ReactNode }) => {
     beginLogin,
   ]);
 
-  if (auth.isLoading || auth.activeNavigator === "signinRedirect" || auth.activeNavigator === "signoutRedirect") {
+  // signinSilent sets isLoading. An already signed-in refresh must not unmount
+  // the page. The first load and the interactive redirects still block.
+  const silentRenewal = auth.isAuthenticated && auth.activeNavigator === "signinSilent";
+  if (
+    !silentRenewal &&
+    (auth.isLoading ||
+      auth.activeNavigator === "signinRedirect" ||
+      auth.activeNavigator === "signoutRedirect")
+  ) {
     return <SessionLoading />;
   }
 
@@ -161,7 +201,9 @@ const CallerGate = ({
   const auth = useAuth();
   const { t } = useTranslation();
   const query = useQuery({
-    queryKey: ["me", auth.user?.expires_at ?? 0],
+    // Subject, not token expiry. Silent renew replaces expires_at, and a key
+    // that includes it remounts the whole app on every refresh.
+    queryKey: ["me", auth.user?.profile.sub ?? ""],
     queryFn: () => request<Caller>(mePath()),
     retry: false,
   });

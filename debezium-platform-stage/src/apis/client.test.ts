@@ -379,6 +379,27 @@ describe("legacy helpers over request", () => {
     expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
+  it("retries a 401 with the token renewal returned, not the getter", async () => {
+    const refresh = vi.fn(async () => "renewed");
+    registerTokenAccess({
+      getAccessToken: () => "expired",
+      refreshAccessToken: refresh,
+    });
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const authorization = new Headers(init?.headers).get("Authorization");
+      if (authorization === "Bearer expired") {
+        return jsonResponse({}, { status: 401, statusText: "Unauthorized" });
+      }
+      return jsonResponse({ ok: true });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(request("/api/sources")).resolves.toEqual({ ok: true });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    const retry = new Headers((fetchMock.mock.calls[1][1] as RequestInit).headers);
+    expect(retry.get("Authorization")).toBe("Bearer renewed");
+  });
+
   it("does not renew a 403", async () => {
     const refresh = vi.fn(async () => "new");
     registerTokenAccess({

@@ -246,14 +246,15 @@ const EditSource: React.FunctionComponent = () => {
 
           subtitle={source?.description}
           actionMenu={
-            <Button
+            <PermissionButton
+              permission="source:write"
               variant="secondary"
               ouiaId="edit-source"
               icon={<PencilAltIcon />}
               onClick={() => setViewMode(false)}
             >
               {t("edit")}
-            </Button>
+            </PermissionButton>
           }
         />
       ) : (
