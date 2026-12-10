@@ -99,9 +99,6 @@ The UI is unauthenticated by default. To sign in through an OIDC provider (Keycl
 | `OIDC_ISSUER` | Issuer URL. Empty keeps login off and every action permitted. |
 | `OIDC_CLIENT_ID` | Public PKCE client for the browser. Not the conductor's resource-server client. |
 
-```bash
-OIDC_ISSUER=http://localhost:8180/realms/dmp OIDC_CLIENT_ID=stage yarn dev
-```
 
 Register `<origin>/callback` as the redirect URI and `<origin>` as the post-logout redirect URI on the client. The issuer must allow this origin for CORS on the token endpoint and add the conductor audience to access tokens. Permissions come from `GET /api/me`, never from the ID token.
 

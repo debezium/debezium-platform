@@ -210,7 +210,7 @@ const CallerGate = ({
 
   if (query.isPending) return <SessionLoading />;
 
-  if (query.isError) {
+  if (query.isLoadingError) {
     return (
       <SessionMessage
         title={t("auth.identityErrorTitle")}
