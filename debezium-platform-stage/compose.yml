@@ -20,7 +20,7 @@ services:
       QUARKUS_HTTP_CORS_ORIGINS: http://localhost:3000
       # For Enabling the IAM Authentication, uncomment the following variables and set the values
       # CONDUCTOR_SECURITY_ENABLED: "true"
-      # OIDC_ISSUER: http://keycloak:8081/realms/myrealm
+      # OIDC_ISSUER: 
       # OIDC_AUDIENCE: conductor
   postgres:
     image: quay.io/debezium/postgres:14-alpine

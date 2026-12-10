@@ -41,7 +41,6 @@ export type EventStreamHandlers = {
 };
 
 /**
- * Accept is fixed for the life of the subscription. The bearer token is not:
  * `fetchEventSource` reuses this object on reconnect, so the live token is
  * applied in {@link fetchWithAuth} instead.
  */

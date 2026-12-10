@@ -5,7 +5,7 @@ import type { WebStorageStateStore } from "oidc-client-ts";
 import { StrictMode, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "../__mocks__/server";
-import { render } from "../__test__/unit/test-utils";
+import { render, testQueryClient } from "../__test__/unit/test-utils";
 import { OidcBoundary } from "./OidcBoundary";
 
 const auth = vi.hoisted(() => ({
@@ -175,6 +175,63 @@ describe("signed-in session", () => {
 
     expect(await screen.findByText("Could not load your access")).toBeInTheDocument();
     expect(screen.queryByText("No access assigned")).not.toBeInTheDocument();
+    expect(screen.queryByText("pipeline list")).not.toBeInTheDocument();
+  });
+
+  it("keeps the application mounted when a later caller lookup fails", async () => {
+    let fail = false;
+    server.use(
+      http.get("*/api/me", () =>
+        fail
+          ? HttpResponse.json({ message: "unavailable" }, { status: 500 })
+          : HttpResponse.json(signedInCaller)
+      )
+    );
+
+    render(
+      <OidcBoundary>
+        <p>pipeline list</p>
+      </OidcBoundary>
+    );
+
+    expect(await screen.findByText("pipeline list")).toBeInTheDocument();
+
+    fail = true;
+    await act(async () => {
+      await testQueryClient.refetchQueries({ queryKey: ["me"] });
+    });
+
+    // The failure reaches the cache before React re-renders, so asserting
+    // straight after the refetch passes even when the app does unmount. Wait
+    // for the render that failure would have caused, then check it did not.
+    await waitFor(() =>
+      expect(testQueryClient.getQueryState(["me", "alice"])?.status).toBe("error")
+    );
+
+    expect(screen.getByText("pipeline list")).toBeInTheDocument();
+    expect(screen.queryByText("Could not load your access")).not.toBeInTheDocument();
+  });
+
+  it("replaces the application when a later caller lookup confirms no access", async () => {
+    let permissions = ["pipeline:read"];
+    server.use(
+      http.get("*/api/me", () => HttpResponse.json({ ...signedInCaller, permissions }))
+    );
+
+    render(
+      <OidcBoundary>
+        <p>pipeline list</p>
+      </OidcBoundary>
+    );
+
+    expect(await screen.findByText("pipeline list")).toBeInTheDocument();
+
+    permissions = [];
+    await act(async () => {
+      await testQueryClient.refetchQueries({ queryKey: ["me"] });
+    });
+
+    expect(await screen.findByText("No access assigned")).toBeInTheDocument();
     expect(screen.queryByText("pipeline list")).not.toBeInTheDocument();
   });
 

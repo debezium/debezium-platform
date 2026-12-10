@@ -5,7 +5,7 @@
 # silently falls back to http://localhost:8080.
 set -e
 
-# Content-Security-Policy is deferred. The block below is ready to restore:
+# TODO: Content-Security-Policy 
 # it writes serve.json only when an issuer is set, and does not frame debezium.io.
 # origin_of() {
 #   printf '%s' "$1" | sed -n 's#^\(https\{0,1\}://[^/]*\).*#\1#p'
