@@ -78,7 +78,7 @@ class AuthorizationIT {
     @Test
     @FixFor("debezium/dbz#3003")
     void unverifiableTokenIsUnauthorized() {
-        String unverifiableToken = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJtYWxsb3J5In0.bm90LWEtc2lnbmF0dXJl";
+        String unverifiableToken = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJtYWxsb3J5In0.bm90LWEtc2lnbmF0dXJl"; // notsecret
 
         given()
                 .auth().oauth2(unverifiableToken)
