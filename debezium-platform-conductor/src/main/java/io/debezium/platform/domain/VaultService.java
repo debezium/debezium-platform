@@ -13,13 +13,14 @@ import jakarta.transaction.Transactional;
 
 import com.blazebit.persistence.CriteriaBuilderFactory;
 import com.blazebit.persistence.view.EntityViewManager;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.debezium.outbox.quarkus.ExportedEvent;
 import io.debezium.platform.data.model.VaultEntity;
 import io.debezium.platform.domain.views.Vault;
 import io.debezium.platform.domain.views.refs.VaultReference;
 import io.debezium.platform.environment.watcher.events.VaultEvent;
+
+import tools.jackson.databind.ObjectMapper;
 
 @ApplicationScoped
 public class VaultService extends AbstractService<VaultEntity, Vault, VaultReference> {
