@@ -926,6 +926,9 @@ components:
       - MILVUS
       - QDRANT
       - SQS
+      - SNS
+      - FLUSS
+      - INSTRUCTLAB
       - JDBC
     VaultRequest:
       type: object
