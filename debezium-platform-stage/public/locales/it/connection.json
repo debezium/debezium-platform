@@ -61,6 +61,10 @@
             "empty_key": "Inserisci una chiave oppure cancella il valore.",
             "empty_value": "Inserisci un valore per questa chiave."
         }
+    },
+    "vaultReference": {
+        "notValidatedTitle": "Non convalidata: le credenziali non sono state lette",
+        "notValidatedDescription": "{{reason}} Puoi salvare la connessione."
     }
 
 }

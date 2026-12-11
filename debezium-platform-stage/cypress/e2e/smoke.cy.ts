@@ -112,7 +112,14 @@ describe("Debezium Platform - Smoke Test", () => {
       api: null,
       flag: "Vault",
       assertReady: () => {
-        cy.contains("No vault available", { timeout: 30000 }).should("exist");
+        cy.get("body", { timeout: 30000 }).should(($body) => {
+          const text = $body.text();
+          const ready =
+            text.includes("No vault available") ||
+            text.includes("Vault integration is not enabled") ||
+            text.includes("Failed to load Vaults");
+          void expect(ready, "vault list, disabled notice or older-conductor error").to.be.true;
+        });
       },
     },
   ];

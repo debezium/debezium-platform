@@ -6,9 +6,30 @@ import destinationsData from "./data/Destinations.json";
 import sourceDetails_2 from "./data/SourceDetails_2.json";
 import destinationDetails_2 from "./data/DestinationDetails_2.json";
 import connectionsData from "./data/Connections.json";
+import vaultsData from "./data/Vaults.json";
 
 // Intercept API requests - using wildcard to match both relative and absolute URLs
 export const handlers = [
+  //Vault ("settings" is declared before the ":vaultId" route, which would match it too)
+  http.get("*/api/vaults/settings", () => {
+    return HttpResponse.json({
+      enabled: true,
+      address: "http://openbao.openbao.svc.cluster.local:8200",
+      authRole: "pipeline",
+      authMount: "kubernetes-prod",
+      audience: "openbao",
+      designTime: { enabled: true, authRole: "conductor" },
+    });
+  }),
+  http.get("*/api/vaults", () => {
+    return HttpResponse.json(vaultsData);
+  }),
+  http.get("*/api/vaults/:vaultId", ({ params }) => {
+    const vault = vaultsData.find((entry) => String(entry.id) === params.vaultId);
+    return vault
+      ? HttpResponse.json(vault)
+      : HttpResponse.json({ error: "Resource not found" }, { status: 404 });
+  }),
   //Pipeline
   http.get("*/api/pipelines", () => {
     return HttpResponse.json(pipelinesData);

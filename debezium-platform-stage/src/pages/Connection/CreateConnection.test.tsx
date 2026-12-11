@@ -197,4 +197,92 @@ describe("CreateConnection description field", () => {
     expect(payload.config).toEqual({ hostname: "db.example.com" });
     expect(payload.config).not.toHaveProperty("description");
   });
+
+  const fillAConnectionWithAReference = () => {
+    fireEvent.change(input("connection-name"), {
+      target: { value: "orders-db" },
+    });
+    fireEvent.change(input("hostname"), {
+      target: { value: "${vault::ecommerce/hostname}" },
+    });
+  };
+
+  const validateCalls = () =>
+    vi.mocked(createPost).mock.calls.filter(([url]) => String(url).endsWith("/validate"));
+
+  // The conductor reads the values of vault references itself to test a connection, so the
+  // form asks it like for any other connection, with the references as they are typed.
+  it("asks the conductor to validate a connection that holds a vault reference", async () => {
+    withSchemas(POSTGRES_SCHEMA);
+    vi.mocked(createPost).mockImplementation((async (url: string) =>
+      String(url).endsWith("/validate")
+        ? { data: { valid: true, message: "", errorType: "" } }
+        : { data: { id: 1 } }) as any);
+    render(<CreateConnection />);
+    fillAConnectionWithAReference();
+
+    fireEvent.click(screen.getByText("Validate"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Create connection" })).not.toBeDisabled(),
+    );
+    expect(validateCalls()).toHaveLength(1);
+    expect((validateCalls()[0][1] as { config: unknown }).config).toEqual({
+      hostname: "${vault::ecommerce/hostname}",
+    });
+  });
+
+  // When the conductor could not read the credentials it tried nothing: that is no verdict
+  // on the connection, which can be saved. A pipeline reads its credentials itself.
+  it("lets a connection be saved when the conductor could not read its credentials", async () => {
+    withSchemas(POSTGRES_SCHEMA);
+    vi.mocked(createPost).mockImplementation((async (url: string) =>
+      String(url).endsWith("/validate")
+        ? {
+            data: {
+              valid: false,
+              message: "The platform is not set up to read the secret store itself.",
+              errorType: "CREDENTIALS_NOT_READ",
+            },
+          }
+        : { data: { id: 1 } }) as any);
+    render(<CreateConnection />);
+    fillAConnectionWithAReference();
+
+    fireEvent.click(screen.getByText("Validate"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Create connection" })).not.toBeDisabled(),
+    );
+
+    submit();
+    await waitFor(() => expect(lastCreatePayload()).toBeDefined());
+    expect(lastCreatePayload()!.config).toEqual({
+      hostname: "${vault::ecommerce/hostname}",
+    });
+  });
+
+  it("keeps a connection from being saved when the credentials of the vault are refused", async () => {
+    withSchemas(POSTGRES_SCHEMA);
+    vi.mocked(createPost).mockImplementation((async () => ({
+      data: { valid: false, message: "password authentication failed", errorType: "CONNECTION_ERROR" },
+    })) as any);
+    render(<CreateConnection />);
+    fillAConnectionWithAReference();
+
+    fireEvent.click(screen.getByText("Validate"));
+    await waitFor(() => expect(validateCalls()).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Create connection" })).toBeDisabled();
+  });
+
+  it("keeps a connection from being saved when a referenced value is missing", async () => {
+    withSchemas(POSTGRES_SCHEMA);
+    vi.mocked(createPost).mockImplementation((async () => ({
+      data: { valid: false, message: "password is missing", errorType: "CREDENTIALS_NOT_FOUND" },
+    })) as any);
+    render(<CreateConnection />);
+    fillAConnectionWithAReference();
+
+    fireEvent.click(screen.getByText("Validate"));
+    await waitFor(() => expect(validateCalls()).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Create connection" })).toBeDisabled();
+  });
 });

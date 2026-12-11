@@ -30,6 +30,8 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { useTranslation } from "react-i18next";
 import { PageHeader } from "@patternfly/react-component-groups";
 import { connectionsPath, connectionPath, connectionSchemasPath, connectionValidatePath } from "../../apis/endpoints";
+import VaultReferenceInput from "@components/VaultReferenceInput";
+import { validationAllowsSave } from "./connectionValidation";
 import { PermissionButton } from "../../auth/PermissionButton";
 
 const EMPTY_DISPLAY = "—";
@@ -251,20 +253,7 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                 url: connectionValidatePath(),
                 payload,
             });
-            if (result?.valid === false) {
-                addNotification(
-                    "danger",
-                    `Connection validation failed`,
-                    `${result.errorType}: ${result.message}`
-                );
-            } else {
-                addNotification(
-                    "success",
-                    `Validation successful`,
-                    `Connection validated successfully.`
-                );
-                setConnectionValidated(true);
-            }
+            setConnectionValidated(validationAllowsSave(result, addNotification, t));
         } catch {
             addNotification(
                 "danger",
@@ -519,13 +508,13 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                                                         name={propertyName}
                                                         rules={{ required: selectedSchema?.schema?.required.includes(propertyName) }}
                                                         control={control}
-                                                        render={({ field }) => viewMode ? <ReviewValueSpan raw={field.value} /> : <TextInput id={propertyName}  {...field} validated={errors[propertyName] ? "error" : "default"} />}
+                                                        render={({ field }) => viewMode ? <ReviewValueSpan raw={field.value} /> : <VaultReferenceInput id={propertyName}  {...field} validated={errors[propertyName] ? "error" : "default"} />}
                                                     />}
                                                     {propertySchema.type === "list" && <Controller
                                                         name={propertyName}
                                                         rules={{ required: selectedSchema?.schema?.required.includes(propertyName) }}
                                                         control={control}
-                                                        render={({ field }) => viewMode ? <ReviewValueSpan raw={field.value} /> : <TextInput id={propertyName}  {...field} validated={errors[propertyName] ? "error" : "default"} />}
+                                                        render={({ field }) => viewMode ? <ReviewValueSpan raw={field.value} /> : <VaultReferenceInput id={propertyName}  {...field} validated={errors[propertyName] ? "error" : "default"} />}
                                                     />}
                                                     {propertySchema.type === "integer" && <Controller
                                                         name={propertyName}

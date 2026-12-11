@@ -28,7 +28,7 @@ import {
   Pipelines,
 } from "./pages/Pipeline";
 import { Transforms } from "./pages/Transforms";
-import { Vaults } from "./pages/Vault";
+import { CreateVault, EditVault, Vaults } from "./pages/Vault";
 import { Alerts, CreateAlertRule, EditAlertRule } from "./pages/Alerts";
 import { CreateTransforms } from "./pages/Transforms/CreateTransforms";
 import { EditTransforms } from "./pages/Transforms/EditTransforms";
@@ -279,6 +279,20 @@ const routes: AppRouteConfig[] = [
     label: "Vaults",
     icon: <VaultIcon style={{ outline: "none" }} />,
     path: "/vaults",
+    navSection: "vaults",
+    title: `${AppBranding} | Vaults`,
+    featureFlag: "Vault",
+  },
+  {
+    component: CreateVault,
+    path: "/vaults/create_vault",
+    navSection: "vaults",
+    title: `${AppBranding} | Vaults`,
+    featureFlag: "Vault",
+  },
+  {
+    component: EditVault,
+    path: "/vaults/:vaultId",
     navSection: "vaults",
     title: `${AppBranding} | Vaults`,
     featureFlag: "Vault",

@@ -1,3 +1,91 @@
 {
-    "vault": "vault"
+    "vault": "vault",
+    "page": {
+        "title": "Vault",
+        "description": "Un vault indica dove si trovano le credenziali nel tuo secret store e come si chiamano le loro chiavi. La piattaforma non conserva alcun segreto: una pipeline legge i valori da sé all'avvio.",
+        "emptyStateTitle": "Nessun vault disponibile",
+        "emptyStateDescription": "Nessun vault è ancora registrato. Registrane uno per usare le credenziali del tuo secret store in connessioni, sorgenti, destinazioni e trasformazioni.",
+        "search": "Cerca per nome...",
+        "searchLabel": "Cerca i vault per nome"
+    },
+    "settings": {
+        "store": "Secret store",
+        "authRole": "Ruolo",
+        "authMount": "Mount di login",
+        "audience": "Audience del token",
+        "designTimeRole": "Ruolo della piattaforma",
+        "designTimeOff": "la piattaforma non legge il secret store",
+        "notSet": "non impostato",
+        "help": "Ogni vault condivide queste impostazioni della piattaforma. Servono per preparare il secret store: il ruolo deve poter leggere il percorso."
+    },
+    "disabled": {
+        "title": "L'integrazione con il vault non è attiva",
+        "description": "Questa piattaforma non risolve le credenziali da un secret store. Un amministratore la attiva nella configurazione della piattaforma (pipeline.vault.enabled) e indica l'indirizzo dello store e il ruolo con cui le pipeline si autenticano."
+    },
+    "forbidden": {
+        "title": "Non hai accesso ai vault",
+        "description": "La lettura dei vault richiede il permesso {{permission}}. Rivolgiti a un amministratore della piattaforma."
+    },
+    "table": {
+        "ariaLabel": "tabella dei vault",
+        "path": "Percorso di runtime",
+        "designTimePath": "Percorso di design",
+        "sameAsRuntime": "uguale al runtime",
+        "keys": "Chiavi",
+        "notUsed": "Non usato",
+        "usedByCount_one": "{{count}} risorsa",
+        "usedByCount_other": "{{count}} risorse",
+        "usedByTitle": "Usato in",
+        "sources": "Sorgenti",
+        "destinations": "Destinazioni",
+        "transforms": "Trasformazioni",
+        "connections": "Connessioni",
+        "platformSettings": "Impostazioni della piattaforma",
+        "platformSettingsHelp": "Le impostazioni della piattaforma per l'archivio degli offset o per la cronologia dello schema fanno riferimento a questo vault. Ogni pipeline lo usa.",
+        "deleteInUse": "Un vault in uso non può essere eliminato. Rimuovi prima i riferimenti."
+    },
+    "completion": {
+        "label": "Riferimenti ai vault"
+    },
+    "delete": {
+        "successTitle": "Eliminazione riuscita",
+        "successDescription": "Il vault \"{{name}}\" è stato eliminato. Nulla è cambiato nel secret store.",
+        "failedTitle": "Eliminazione non riuscita"
+    },
+    "form": {
+        "createTitle": "Aggiungi vault",
+        "createDescription": "Registra dove si trova un insieme di credenziali nel secret store. Nulla viene scritto nello store e nessun valore viene digitato qui.",
+        "editTitle": "Modifica vault",
+        "editDescription": "Cambia dove si trovano le credenziali, o i nomi delle loro chiavi.",
+        "name": "Nome",
+        "nameHelp": "Usato nei riferimenti: lettere minuscole, cifre e trattini, per esempio prod-db.",
+        "nameInvalid": "Usa solo lettere minuscole, cifre e trattini, iniziando e finendo con una lettera o una cifra.",
+        "nameRequired": "Il nome è obbligatorio.",
+        "nameInUse": "Il nome non può cambiare finché il vault è in uso: i riferimenti lo contengono.",
+        "description": "Descrizione",
+        "path": "Percorso di runtime",
+        "pathHelp": "Il percorso che una pipeline legge nel secret store, per esempio db/ecommerce/creds/pipeline o secret/data/kafka.",
+        "pathRequired": "Il percorso di runtime è obbligatorio.",
+        "designTimePath": "Percorso di design",
+        "designTimePathHelp": "Facoltativo. Il percorso che la piattaforma stessa legge per validare una connessione o elencare le tabelle. Lascia vuoto per usare il percorso di runtime.",
+        "keys": "Chiavi",
+        "keysHelp": "I nomi dei valori in quel percorso, per esempio username e password. Premi Invio per aggiungerne una.",
+        "keysRequired": "Aggiungi almeno una chiave.",
+        "keyPlaceholder": "Aggiungi una chiave",
+        "keyAdd": "Aggiungi chiave",
+        "keyRemove": "Rimuovi la chiave {{key}}",
+        "references": "Riferimenti",
+        "referencesHelp": "Digita ${ in un campo di configurazione per sceglierne uno, oppure incollalo dove è atteso un valore.",
+        "referencesEmpty": "Dai un nome al vault e almeno una chiave per vedere i suoi riferimenti.",
+        "create": "Aggiungi vault",
+        "save": "Salva modifiche",
+        "cancel": "Annulla",
+        "createSuccessTitle": "Creazione riuscita",
+        "createSuccessDescription": "Il vault \"{{name}}\" è stato registrato.",
+        "editSuccessTitle": "Modifica riuscita",
+        "editSuccessDescription": "Il vault \"{{name}}\" è stato aggiornato.",
+        "saveFailedTitle": "Impossibile salvare il vault",
+        "writeForbidden": "La modifica dei vault richiede il permesso {{permission}}.",
+        "loadFailedTitle": "Impossibile caricare il vault"
+    }
 }
