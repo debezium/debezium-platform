@@ -421,7 +421,9 @@ const Transforms: React.FunctionComponent<ITransformsProps> = () => {
                     heading={t("emptyState.title", {
                       val: t("transform:transform"),
                     })}
-                    primaryMessage={t("emptyState.description.transform")}
+                    primaryMessage={t("emptyState.description", {
+                      val: t("transform:transform"),
+                    })}
                     secondaryMessage=""
                     icon={DataProcessorIcon as React.ComponentType<unknown>}
                     primaryAction={

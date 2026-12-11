@@ -26,7 +26,7 @@ const Vaults: React.FunctionComponent<IVaultsProps> = () => {
           <div className="vault_overlay">
             <EmptyStatus
               heading={t("emptyState.title", { val: t("vault:vault") })}
-              primaryMessage={t("emptyState.description.vault")}
+              primaryMessage={t("emptyState.description", { val: t("vault:vault") })}
               secondaryMessage=""
               primaryAction={
                 <Button variant="primary" icon={<PlusIcon />}>

@@ -135,7 +135,7 @@ const TransformSelectionList: React.FunctionComponent<
         variant={EmptyStateVariant.lg}
       >
         <EmptyStateBody>
-          {t("emptyState.shortDescription.transform")}
+          {t("emptyState.shortDescription", { val: "Transform" })}
         </EmptyStateBody>
       </EmptyState>
     );

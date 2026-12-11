@@ -142,8 +142,10 @@ describe("Connections", () => {
   it("renders empty state when there are no connections", () => {
     mockQueriesLoaded([]);
     render(<Connections />);
-    expect(screen.getByText("No connections available")).toBeInTheDocument();
-    expect(screen.getByText(/No connections are configured yet/)).toBeInTheDocument();
+    expect(screen.getByText("No connection available")).toBeInTheDocument();
+    expect(
+      screen.getByText(/No connection is configured for this cluster yet/),
+    ).toBeInTheDocument();
   });
 
   it("renders connection rows when data is loaded", async () => {

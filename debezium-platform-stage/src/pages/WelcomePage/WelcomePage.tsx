@@ -14,9 +14,9 @@ const WelcomePage: React.FC = () => {
       <PageSection isFilled>
         <EmptyState titleText="Welcome to Stage" headingLevel="h4">
           <EmptyStateBody>
-            The Stage UI provides visual tools to configure and manage data
-            pipelines, including their sources, destinations, and
-            transformations.
+            Stage UI provide a visual tool to setup and operate with data
+            pipelines where can you define the source, the destination, and any
+            data transformations.
           </EmptyStateBody>
           <EmptyStateFooter>
             <EmptyStateActions>
