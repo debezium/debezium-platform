@@ -354,8 +354,12 @@ const Connections: React.FunctionComponent<IConnectionsProps> = () => {
                   <div className="vault_overlay">
 
                     <EmptyStatus
-                      heading={t("connection:page.emptyStateTitle")}
-                      primaryMessage={t("connection:page.emptyStateDescription")}
+                      heading={t("emptyState.title", {
+                        val: t("connection:connection"),
+                      })}
+                      primaryMessage={t("emptyState.description", {
+                        val: t("connection:connection"),
+                      })}
                       secondaryMessage=""
                       icon={RhUiInfrastructureIcon as React.ComponentType<unknown>}
                       primaryAction={
