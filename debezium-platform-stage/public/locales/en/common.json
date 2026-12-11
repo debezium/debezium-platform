@@ -37,8 +37,8 @@
   "downloading": "Downloading...",
   "edit": "Edit",
   "emptyState": {
-    "description": "No {{val}} is configure for this cluster yet. To streams change events from a {{val}} you can configure a {{val}} by click the 'Add {{val}}' button.",
-    "shortDescription": "No {{val}} is configure for this cluster yet. Configure a one by selecting 'Create a {{val}}' option above.",
+    "description": "No {{val}} is configured for this cluster yet. To stream change events from a {{val}}, you can configure a {{val}} by clicking the 'Add {{val}}' button.",
+    "shortDescription": "No {{val}} is configured for this cluster yet. Configure one by selecting the 'Create a {{val}}' option above.",
     "title": "No {{val}} available"
   },
   "enabled": "Enabled",

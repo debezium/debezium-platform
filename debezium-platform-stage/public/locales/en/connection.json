@@ -1,9 +1,7 @@
 {
     "connection": "connection",
     "page": {
-        "description": "Lists the available connections. You can search a connection by its name or sort the list by source or destination connection type.",
-        "emptyStateTitle": "No Connection available",
-        "emptyStateDescription": "No connections is configured yet. Configure a one by selecting 'Add Connection' option below."
+        "description": "Lists the available connections. You can search a connection by its name or sort the list by source or destination connection type."
     },
     "catalog": {
         "title": "Connection catalog",

@@ -1,9 +1,7 @@
 {
     "connection": "connessione",
     "page": {
-        "description": "Elenca le connessioni disponibili. Puoi cercare una connessione per nome oppure ordinare l'elenco per tipo di connessione di origine o di destinazione.",
-        "emptyStateTitle": "Nessuna connessione disponibile",
-        "emptyStateDescription": "Nessuna connessione è ancora configurata. Configurane una selezionando l'opzione 'Aggiungi connessione' qui sotto."
+        "description": "Elenca le connessioni disponibili. Puoi cercare una connessione per nome oppure ordinare l'elenco per tipo di connessione di origine o di destinazione."
     },
     "catalog": {
         "title": "Catalogo delle connessioni",

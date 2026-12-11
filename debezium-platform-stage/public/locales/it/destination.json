@@ -1,7 +1,7 @@
 {
     "destination": "destinazione",
     "page": {
-        "description": "Elenca le destinazioni disponibili per acquisire gli eventi di modifica in streaming da un database di origine. Puoi cercare una destinazione per nome o ordinare l'elenco in base al numero di pipeline attive che utilizzano una destinazione."
+        "description": "Visualizza le destinazioni configurate per ricevere e scrivere eventi di modifica in streaming. Cerca per nome per trovare una destinazione."
     },
     "create": {
         "title": "Crea destinazione",
