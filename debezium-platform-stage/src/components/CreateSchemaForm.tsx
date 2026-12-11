@@ -233,6 +233,22 @@ function formatValidationFailureNotificationBody(sections: string[], t: TFunctio
   return t("connector.form.validationFailedInMultipleSections", { list: sections.join(", ") });
 }
 
+function copyTextWithExecCommand(text: string): void {
+  const textArea = document.createElement("textarea");
+  textArea.value = text;
+  textArea.style.position = "fixed";
+  textArea.style.left = "-9999px";
+  document.body.appendChild(textArea);
+  try {
+    textArea.select();
+    if (!document.execCommand("copy")) {
+      console.error("Failed to copy the signaling DDL query.");
+    }
+  } finally {
+    textArea.remove();
+  }
+}
+
 const CreateSchemaForm = React.forwardRef<
   CreateSchemaFormHandle,
   CreateSchemaFormProps
@@ -332,6 +348,18 @@ const CreateSchemaForm = React.forwardRef<
     () => buildSignalCollectionSetupQuery(connectorTypeString, signalCollectionNameVerify),
     [connectorTypeString, signalCollectionNameVerify]
   );
+
+  const handleSignalQueryCopy = (
+    _event: React.ClipboardEvent<HTMLDivElement>,
+    text?: React.ReactNode
+  ) => {
+    const query = text?.toString() ?? signalCollectionSetupQuery;
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(query).catch(() => copyTextWithExecCommand(query));
+    } else {
+      copyTextWithExecCommand(query);
+    }
+  };
 
   useLayoutEffect(() => {
     if (!initialSource || !connectorSchema) {
@@ -1404,7 +1432,12 @@ const CreateSchemaForm = React.forwardRef<
               )}
             </FormGroup>
             <FormGroup label={t("source:signal.ddlQuery")} fieldId="ddl-query-name">
-              <ClipboardCopy isReadOnly hoverTip={t("copy")} clickTip={t("copied")}>
+              <ClipboardCopy
+                isReadOnly
+                hoverTip={t("copy")}
+                clickTip={t("copied")}
+                onCopy={handleSignalQueryCopy}
+              >
                 {signalCollectionSetupQuery}
               </ClipboardCopy>
             </FormGroup>
