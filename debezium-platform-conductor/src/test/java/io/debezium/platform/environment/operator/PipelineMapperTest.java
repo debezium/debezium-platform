@@ -158,6 +158,22 @@ public class PipelineMapperTest {
     }
 
     @Test
+    @FixFor("debezium/dbz#2106")
+    public void testMapper_ShouldMapSinkConnectionWithoutConfig() {
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers"));
+        var sinkConnection = mock(Connection.class);
+        when(sinkConnection.getType()).thenReturn(ConnectionEntity.Type.SNS);
+        when(sinkConnection.getConfig()).thenReturn(null);
+        when(pipeline.getDestination().getConnection()).thenReturn(sinkConnection);
+        when(pipeline.getDestination().getConfig()).thenReturn(Map.of("sink.property", "value"));
+        when(pipeline.getDestination().getType()).thenReturn("sns");
+
+        var result = pipelineMapper.map(pipeline);
+
+        assertThat(result.getSpec().getSink().getConfig().getProps()).containsEntry("sink.property", "value");
+    }
+
+    @Test
     public void testResolveSinkType_ShouldReturnShortNameAlreadyShort() {
         assertThat(PipelineMapper.resolveSinkType("kafka")).isEqualTo("kafka");
         assertThat(PipelineMapper.resolveSinkType("kinesis")).isEqualTo("kinesis");

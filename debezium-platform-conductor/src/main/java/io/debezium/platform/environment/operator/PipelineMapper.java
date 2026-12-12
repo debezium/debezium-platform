@@ -272,7 +272,10 @@ public class PipelineMapper {
 
         if (sink.getConnection() != null) { // backward compatibility
             String configPrefix = prefixResolver(sink.getConnection().getType());
-            sink.getConnection().getConfig().forEach((configName, configValue) -> sinkConfig.setProps(configPrefix + configName, configValue));
+            Map<String, Object> connectionConfig = sink.getConnection().getConfig();
+            if (connectionConfig != null) {
+                connectionConfig.forEach((configName, configValue) -> sinkConfig.setProps(configPrefix + configName, configValue));
+            }
         }
 
         sinkConfig.setAllProps(sink.getConfig());
