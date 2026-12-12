@@ -272,7 +272,10 @@ public class PipelineMapper {
 
         if (sink.getConnection() != null) { // backward compatibility
             String configPrefix = prefixResolver(sink.getConnection().getType());
-            sink.getConnection().getConfig().forEach((configName, configValue) -> sinkConfig.setProps(configPrefix + configName, configValue));
+            Map<String, Object> connectionConfig = sink.getConnection().getConfig();
+            if (connectionConfig != null) {
+                connectionConfig.forEach((configName, configValue) -> sinkConfig.setProps(configPrefix + configName, configValue));
+            }
         }
 
         sinkConfig.setAllProps(sink.getConfig());
@@ -474,7 +477,7 @@ public class PipelineMapper {
             case MONGODB -> MONGODB_CONNECTION_CONFIGURATION_PREFIX;
             case KAFKA -> KAFKA_CONNECTION_CONFIGURATION_PREFIX;
             case AMAZON_KINESIS, APACHE_ROCKETMQ, QDRANT, MILVUS, INFINISPAN, PRAVEGA, NATS_JETSTREAM, NATS_STREAMING, REDIS, AZURE_EVENTS_HUBS, HTTP, GOOGLE_PUB_SUB,
-                    AMAZON_SQS ->
+                    AMAZON_SQS, SNS, FLUSS, INSTRUCTLAB ->
                 "";
             case APACHE_PULSAR -> PULSAR_CONNECTION_CONFIGURATION_PREFIX;
             case JDBC -> JDBC_CONNECTION_CONFIGURATION_PREFIX;

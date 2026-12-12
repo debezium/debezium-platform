@@ -21,6 +21,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Answers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -136,6 +138,39 @@ public class PipelineMapperTest {
         assertThat(result.getMetadata().getLabels())
                 .containsEntry("argocd.argoproj.io/instance", "debezium-platform")
                 .containsEntry(LABEL_DBZ_CONDUCTOR_ID, "1");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ConnectionEntity.Type.class, names = { "FLUSS", "INSTRUCTLAB", "SNS" })
+    @FixFor("debezium/dbz#2106")
+    public void testMapper_ShouldMapSinkConnectionWithoutPrefix(ConnectionEntity.Type type) {
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers"));
+        var sinkConnection = mock(Connection.class);
+        when(sinkConnection.getType()).thenReturn(type);
+        when(sinkConnection.getConfig()).thenReturn(Map.of("some.property", "value"));
+        when(pipeline.getDestination().getConnection()).thenReturn(sinkConnection);
+        when(pipeline.getDestination().getConfig()).thenReturn(Map.of());
+        when(pipeline.getDestination().getType()).thenReturn("io.debezium.server." + type.name().toLowerCase() + ".Consumer");
+
+        var result = pipelineMapper.map(pipeline);
+
+        assertThat(result.getSpec().getSink().getConfig().getProps()).containsEntry("some.property", "value");
+    }
+
+    @Test
+    @FixFor("debezium/dbz#2106")
+    public void testMapper_ShouldMapSinkConnectionWithoutConfig() {
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers"));
+        var sinkConnection = mock(Connection.class);
+        when(sinkConnection.getType()).thenReturn(ConnectionEntity.Type.SNS);
+        when(sinkConnection.getConfig()).thenReturn(null);
+        when(pipeline.getDestination().getConnection()).thenReturn(sinkConnection);
+        when(pipeline.getDestination().getConfig()).thenReturn(Map.of("sink.property", "value"));
+        when(pipeline.getDestination().getType()).thenReturn("sns");
+
+        var result = pipelineMapper.map(pipeline);
+
+        assertThat(result.getSpec().getSink().getConfig().getProps()).containsEntry("sink.property", "value");
     }
 
     @Test

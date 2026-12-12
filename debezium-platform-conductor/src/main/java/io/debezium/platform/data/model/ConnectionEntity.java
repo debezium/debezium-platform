@@ -73,6 +73,9 @@ public class ConnectionEntity {
         QDRANT,
         @JsonProperty("SQS")
         AMAZON_SQS,
+        SNS,
+        FLUSS,
+        INSTRUCTLAB,
         JDBC
     }
 
