@@ -440,6 +440,61 @@
                             }
                         }
                     }
+                },
+                "vault": {
+                    "type": "object",
+                    "description": "Credentials of pipelines resolved from an external secret store (OpenBao or HashiCorp Vault). What every vault of this platform shares",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean",
+                            "default": false,
+                            "description": "Deploy pipelines with the coordinates of the vaults they are bound to"
+                        },
+                        "address": {
+                            "type": "string",
+                            "default": "",
+                            "description": "Address of the secret store as a pipeline pod reaches it. Required when enabled"
+                        },
+                        "authRole": {
+                            "type": "string",
+                            "default": "",
+                            "description": "Role of the secret store's Kubernetes authentication that pipeline pods log in with. Required when enabled"
+                        },
+                        "authMount": {
+                            "type": "string",
+                            "default": "kubernetes",
+                            "minLength": 1,
+                            "description": "Where the secret store mounts the Kubernetes authentication of this cluster: pipelines log in at auth/<mount>/login"
+                        },
+                        "audience": {
+                            "type": "string",
+                            "default": "openbao",
+                            "minLength": 1,
+                            "description": "Audience of the service account token a pipeline pod presents to the secret store"
+                        },
+                        "tokenExpirationSeconds": {
+                            "type": "integer",
+                            "default": 600,
+                            "minimum": 600,
+                            "description": "Lifetime of that token in seconds. Kubernetes accepts no less than 600"
+                        },
+                        "designTime": {
+                            "type": "object",
+                            "description": "The platform's own login to the secret store, to check a connection that holds vault references. Needs pipeline.vault.enabled",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean",
+                                    "default": false,
+                                    "description": "Give the pod of the platform a projected service account token for the secret store and let it read credentials for the time of one check"
+                                },
+                                "authRole": {
+                                    "type": "string",
+                                    "default": "",
+                                    "description": "Role of the secret store's Kubernetes authentication that the platform logs in with, bound to the service account conductor-service-account. Required when enabled"
+                                }
+                            }
+                        }
+                    }
                 }
             }
         },

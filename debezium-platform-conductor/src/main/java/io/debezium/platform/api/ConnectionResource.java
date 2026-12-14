@@ -150,6 +150,7 @@ public class ConnectionResource {
 
     @Operation(summary = "Returns a list of collection names available on the source")
     @APIResponse(responseCode = "200", content = @Content(mediaType = APPLICATION_JSON, schema = @Schema(implementation = CollectionTree.class, type = SchemaType.OBJECT)))
+    @APIResponse(responseCode = "409", description = "The connection takes its credentials from a vault and the platform could not read them: nothing was tried")
     @PermissionsAllowed(Permissions.CONNECTION_READ)
     @GET
     @Path("/{id}/collections")

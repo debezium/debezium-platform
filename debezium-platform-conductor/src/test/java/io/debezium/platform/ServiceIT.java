@@ -79,10 +79,12 @@ public class ServiceIT {
     public void createVault() {
         var vault1 = evm.create(Vault.class);
         vault1.setName("vault1");
-        vault1.setItems(Map.of("foo", "bar", "baz", "qux"));
+        vault1.setPath("secret/data/vault1");
+        vault1.setItems(List.of("foo", "baz"));
         var vault2 = evm.create(Vault.class);
         vault2.setName("vault2");
-        vault2.setItems(Map.of("baz", "qux"));
+        vault2.setPath("secret/data/vault2");
+        vault2.setItems(List.of("baz"));
 
         vaults.add(vaultService.create(vault1));
         vaults.add(vaultService.create(vault2));
@@ -92,7 +94,7 @@ public class ServiceIT {
     @Order(10)
     public void updateVault() {
         var v = vaults.get(0);
-        v.setItems(Map.of("foo", "bar"));
+        v.setItems(List.of("foo"));
         v = vaultService.update(v);
         vaults.set(0, v);
     }

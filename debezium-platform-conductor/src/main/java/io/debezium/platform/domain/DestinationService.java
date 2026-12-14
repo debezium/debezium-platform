@@ -17,6 +17,7 @@ import com.blazebit.persistence.CriteriaBuilderFactory;
 import com.blazebit.persistence.view.EntityViewManager;
 
 import io.debezium.platform.data.model.DestinationEntity;
+import io.debezium.platform.domain.vault.VaultBindingService;
 import io.debezium.platform.domain.views.Destination;
 import io.debezium.platform.domain.views.refs.DestinationReference;
 
@@ -25,11 +26,33 @@ public class DestinationService extends AbstractService<DestinationEntity, Desti
 
     public static final String DESTINATION_REFERENCE_ATTRIBUTE = "destination";
     private final PipelineService pipelineService;
+    private final VaultBindingService vaultBindingService;
 
     public DestinationService(EntityManager em, CriteriaBuilderFactory cbf, EntityViewManager evm,
-                              PipelineService pipelineService) {
+                              PipelineService pipelineService,
+                              VaultBindingService vaultBindingService) {
         super(DestinationEntity.class, Destination.class, DestinationReference.class, em, cbf, evm);
         this.pipelineService = pipelineService;
+        this.vaultBindingService = vaultBindingService;
+    }
+
+    @Override
+    public Destination create(Destination view) {
+        bindVaults(view);
+        return super.create(view);
+    }
+
+    @Override
+    public Destination update(Destination view) {
+        bindVaults(view);
+        return super.update(view);
+    }
+
+    /**
+     * The vaults of a destination are those its own configuration and its connection refer to.
+     */
+    private void bindVaults(Destination view) {
+        view.setVaults(vaultBindingService.bindingsFor(vaultBindingService.configsOf(view)));
     }
 
     @Override

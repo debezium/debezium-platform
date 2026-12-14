@@ -101,6 +101,17 @@ pipeline:
       metric-export-interval-ms: ${PIPELINE_MONITORING_OTEL_METRIC_EXPORT_INTERVAL_MS:5000}
       traces-enabled: ${PIPELINE_MONITORING_OTEL_TRACES_ENABLED:false}
       logs-enabled: ${PIPELINE_MONITORING_OTEL_LOGS_ENABLED:false}
+  vault:
+    enabled: ${PIPELINE_VAULT_ENABLED:false}
+    address: ${PIPELINE_VAULT_ADDRESS:}
+    auth-role: ${PIPELINE_VAULT_AUTH_ROLE:}
+    auth-mount: ${PIPELINE_VAULT_AUTH_MOUNT:kubernetes}
+    audience: ${PIPELINE_VAULT_AUDIENCE:openbao}
+    token-expiration-seconds: ${PIPELINE_VAULT_TOKEN_EXPIRATION_SECONDS:600}
+    design-time:
+      enabled: ${PIPELINE_VAULT_DESIGN_TIME_ENABLED:false}
+      auth-role: ${PIPELINE_VAULT_DESIGN_TIME_AUTH_ROLE:}
+      token-path: ${PIPELINE_VAULT_DESIGN_TIME_TOKEN_PATH:/var/run/secrets/debezium/openbao/token}
 sources:
   database:
     connection:

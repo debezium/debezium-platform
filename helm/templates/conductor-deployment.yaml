@@ -43,8 +43,26 @@ spec:
             - containerPort: 8080
               protocol: TCP
 {{- $prometheusCaMounted := include "debezium-platform.prometheusCaMounted" . }}
-{{- if or $hasRoleMappings .Values.conductor.extraVolumeMounts $prometheusCaMounted }}
+{{- $vaultDesignTime := .Values.pipeline.vault.designTime.enabled }}
+{{- if and $vaultDesignTime (not .Values.pipeline.vault.enabled) }}
+{{- fail "pipeline.vault.designTime.enabled needs pipeline.vault.enabled: the platform reads the secret store only where pipelines do" }}
+{{- end }}
+{{- if $vaultDesignTime }}
+{{- /* The volume of the platform's token has a fixed name. A volume or a mount of the same
+       name among the extra ones would make Kubernetes refuse the Deployment without saying why. */ -}}
+{{- range concat (.Values.conductor.extraVolumes | default list) (.Values.conductor.extraVolumeMounts | default list) }}
+{{- if eq (toString .name) "openbao-token" }}
+{{- fail "conductor.extraVolumes and conductor.extraVolumeMounts cannot use the name openbao-token while pipeline.vault.designTime.enabled is true: the chart mounts the token of the platform under that name" }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- if or $hasRoleMappings .Values.conductor.extraVolumeMounts $prometheusCaMounted $vaultDesignTime }}
           volumeMounts:
+{{- if $vaultDesignTime }}
+            - name: openbao-token
+              mountPath: /var/run/secrets/debezium/openbao
+              readOnly: true
+{{- end }}
 {{- if $hasRoleMappings }}
             - name: security-role-mappings
               mountPath: /etc/conductor/security
@@ -134,6 +152,28 @@ spec:
               value: {{ .Values.pipeline.health.readiness.timeoutSeconds | quote }}
             - name: PIPELINE_HEALTH_READINESS_FAILURE_THRESHOLD
               value: {{ .Values.pipeline.health.readiness.failureThreshold | quote }}
+{{- if .Values.pipeline.vault.enabled }}
+            - name: PIPELINE_VAULT_ENABLED
+              value: "true"
+            - name: PIPELINE_VAULT_ADDRESS
+              value: {{ required "pipeline.vault.address is required when pipeline.vault.enabled is true" .Values.pipeline.vault.address | quote }}
+            - name: PIPELINE_VAULT_AUTH_ROLE
+              value: {{ required "pipeline.vault.authRole is required when pipeline.vault.enabled is true" .Values.pipeline.vault.authRole | quote }}
+            - name: PIPELINE_VAULT_AUTH_MOUNT
+              value: {{ .Values.pipeline.vault.authMount | quote }}
+            - name: PIPELINE_VAULT_AUDIENCE
+              value: {{ .Values.pipeline.vault.audience | quote }}
+            - name: PIPELINE_VAULT_TOKEN_EXPIRATION_SECONDS
+              value: {{ .Values.pipeline.vault.tokenExpirationSeconds | quote }}
+{{- if $vaultDesignTime }}
+            - name: PIPELINE_VAULT_DESIGN_TIME_ENABLED
+              value: "true"
+            - name: PIPELINE_VAULT_DESIGN_TIME_AUTH_ROLE
+              value: {{ required "pipeline.vault.designTime.authRole is required when pipeline.vault.designTime.enabled is true" .Values.pipeline.vault.designTime.authRole | quote }}
+            - name: PIPELINE_VAULT_DESIGN_TIME_TOKEN_PATH
+              value: /var/run/secrets/debezium/openbao/token
+{{- end }}
+{{- end }}
 {{- if .Values.monitoring.otel.enabled }}
             - name: PIPELINE_MONITORING_OTEL_ENABLED
               value: "true"
@@ -253,8 +293,17 @@ spec:
             - name: {{ include "debezium-platform.toEnv" (dict "prefix" "PIPELINE_LABELS" "key" $key) | trim }}
               value: {{ $value | quote }}
 {{- end }}
-{{- if or $hasRoleMappings .Values.conductor.extraVolumes $prometheusCaMounted }}
+{{- if or $hasRoleMappings .Values.conductor.extraVolumes $prometheusCaMounted $vaultDesignTime }}
       volumes:
+{{- if $vaultDesignTime }}
+        - name: openbao-token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: {{ .Values.pipeline.vault.audience | quote }}
+                  expirationSeconds: {{ .Values.pipeline.vault.tokenExpirationSeconds }}
+                  path: token
+{{- end }}
 {{- if $hasRoleMappings }}
         - name: security-role-mappings
           configMap:

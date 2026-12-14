@@ -18,6 +18,8 @@ import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import io.debezium.platform.domain.vault.CredentialsNotReadException;
+
 public class GlobalExceptionMapper {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(GlobalExceptionMapper.class);
@@ -95,6 +97,23 @@ public class GlobalExceptionMapper {
 
         return Response.status(Response.Status.CONFLICT)
                 .entity(new ErrorResponse("Already exists", List.of(message)))
+                .build();
+    }
+
+    /**
+     * The credentials a connection refers to could not be read, so what was asked of the system
+     * behind it was not tried. The reason is written for the person at the form and holds no
+     * value; it goes where the other answers of this class put what is specific to one failure.
+     * A conflict, not a server error: the request is right, and the state of the secret store
+     * or of the platform's settings stands in its way.
+     */
+    @ServerExceptionMapper(CredentialsNotReadException.class)
+    public Response mapCredentialsNotReadException(CredentialsNotReadException ex) {
+
+        LOGGER.warn("Credentials not read: {}", ex.getMessage());
+
+        return Response.status(Response.Status.CONFLICT)
+                .entity(new ErrorResponse("The credentials of the connection were not read", List.of(ex.getMessage())))
                 .build();
     }
 

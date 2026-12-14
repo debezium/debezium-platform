@@ -155,6 +155,37 @@ pipeline:
       periodSeconds: 10
       timeoutSeconds: 10
       failureThreshold: 3
+  # Credentials of pipelines resolved from an external secret store (OpenBao or HashiCorp Vault)
+  # when the pipeline starts, instead of being stored by the platform. These are the settings
+  # every vault shares; a vault itself only adds a name and a path.
+  vault:
+    enabled: false
+    # Address of the secret store as a pipeline pod reaches it,
+    # for example http://openbao.openbao.svc.cluster.local:8200
+    address: ""
+    # Role of the store's Kubernetes authentication that pipeline pods log in with
+    authRole: ""
+    # Where the store mounts the Kubernetes authentication of this cluster (auth/<mount>/login).
+    # A store that serves several clusters has one mount per cluster.
+    authMount: kubernetes
+    # Audience of the service account token a pipeline pod presents to the store
+    audience: openbao
+    # Lifetime of that token; the kubelet replaces it before it expires
+    tokenExpirationSeconds: 600
+    # The platform's own login to the secret store. With it the platform can check a connection
+    # that holds vault references, list its tables and check a signal table: it reads the
+    # credentials for that one check and keeps nothing. Without it such a connection is saved
+    # unchecked. The pod of the platform gets a projected service account token for the audience
+    # above, and logs in at the same address and mount as the pipelines.
+    designTime:
+      enabled: false
+      # Role of the store's Kubernetes authentication that the platform logs in with. The store
+      # must bind it to the service account conductor-service-account of this namespace, by
+      # name, and never to a wildcard: it is not the role of the pipelines.
+      # The platform revokes the token of a check when the check ends, which the default policy
+      # of the store allows. Give the role a short token_ttl all the same: it is what ends the
+      # token of a check that could not revoke it.
+      authRole: ""
 monitoring:
   otel:
     enabled: false

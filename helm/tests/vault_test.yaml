@@ -1,0 +1,275 @@
+suite: test vault (external secret store) configuration
+templates:
+  - conductor-deployment.yaml
+values:
+  - ../../examples/example.yaml
+tests:
+  - it: should not inject any PIPELINE_VAULT env var by default
+    template: conductor-deployment.yaml
+    asserts:
+      - isKind:
+          of: Deployment
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_ENABLED
+          any: true
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_ADDRESS
+          any: true
+
+  - it: should inject the shared vault settings when pipeline.vault.enabled is true
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_ADDRESS
+            value: http://openbao.openbao.svc.cluster.local:8200
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_AUTH_ROLE
+            value: pipeline
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_AUTH_MOUNT
+            value: kubernetes
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_AUDIENCE
+            value: openbao
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_TOKEN_EXPIRATION_SECONDS
+            value: "600"
+
+  - it: should carry a custom login mount, audience and token lifetime
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: https://vault.example.com
+      pipeline.vault.authRole: dbz
+      pipeline.vault.authMount: kubernetes-ocp1
+      pipeline.vault.audience: vault
+      pipeline.vault.tokenExpirationSeconds: 3600
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_AUTH_MOUNT
+            value: kubernetes-ocp1
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_AUDIENCE
+            value: vault
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_TOKEN_EXPIRATION_SECONDS
+            value: "3600"
+
+  - it: should refuse an enabled vault without an address
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.authRole: pipeline
+    asserts:
+      - failedTemplate:
+          errorMessage: pipeline.vault.address is required when pipeline.vault.enabled is true
+
+  - it: should refuse an enabled vault without an auth role
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: https://vault.example.com
+    asserts:
+      - failedTemplate:
+          errorMessage: pipeline.vault.authRole is required when pipeline.vault.enabled is true
+
+  - it: should refuse a token lifetime Kubernetes does not accept
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: https://vault.example.com
+      pipeline.vault.authRole: pipeline
+      pipeline.vault.tokenExpirationSeconds: 60
+    asserts:
+      - failedTemplate: {}
+
+  # The conductor copies these settings into the resource of every pipeline, and the pod of
+  # the pipeline resolves the references.
+  - it: should give a reference for the offset store and the schema history to the conductor as it is written
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: https://vault.example.com
+      pipeline.vault.authRole: pipeline
+      offset.reusePlatformDatabase: false
+      offset.database.username: ${vault::offset-store/username}
+      offset.database.password: ${vault::offset-store/password}
+      schemaHistory.reusePlatformDatabase: false
+      schemaHistory.database.username: ${vault::history-store/username}
+      schemaHistory.database.password: ${vault::history-store/password}
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OFFSET_JDBC_USERNAME
+            value: ${vault::offset-store/username}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: OFFSET_JDBC_PASSWORD
+            value: ${vault::offset-store/password}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHEMA_HISTORY_JDBC_USERNAME
+            value: ${vault::history-store/username}
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: SCHEMA_HISTORY_JDBC_PASSWORD
+            value: ${vault::history-store/password}
+
+  - it: should give the platform no token for the secret store by default, also with vaults on
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_DESIGN_TIME_ENABLED
+          any: true
+      - notExists:
+          path: spec.template.spec.volumes
+      - notExists:
+          path: spec.template.spec.containers[0].volumeMounts
+
+  - it: should give the platform a projected token and its role when pipeline.vault.designTime.enabled is true
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+      pipeline.vault.audience: bao
+      pipeline.vault.tokenExpirationSeconds: 900
+      pipeline.vault.designTime.enabled: true
+      pipeline.vault.designTime.authRole: conductor
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_DESIGN_TIME_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_DESIGN_TIME_AUTH_ROLE
+            value: conductor
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: PIPELINE_VAULT_DESIGN_TIME_TOKEN_PATH
+            value: /var/run/secrets/debezium/openbao/token
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: openbao-token
+            mountPath: /var/run/secrets/debezium/openbao
+            readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: openbao-token
+            projected:
+              sources:
+                - serviceAccountToken:
+                    audience: bao
+                    expirationSeconds: 900
+                    path: token
+
+  - it: should fail when the platform is to read the secret store without a role
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+      pipeline.vault.designTime.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: pipeline.vault.designTime.authRole is required when pipeline.vault.designTime.enabled is true
+
+  - it: should fail when the platform is to read the secret store while vaults are off
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.designTime.enabled: true
+      pipeline.vault.designTime.authRole: conductor
+    asserts:
+      - failedTemplate:
+          errorMessage: "pipeline.vault.designTime.enabled needs pipeline.vault.enabled: the platform reads the secret store only where pipelines do"
+
+  - it: should fail when an extra volume already uses the name of the platform's token volume
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+      pipeline.vault.designTime.enabled: true
+      pipeline.vault.designTime.authRole: conductor
+      conductor.extraVolumes:
+        - name: openbao-token
+          emptyDir: {}
+    asserts:
+      - failedTemplate:
+          errorMessage: "conductor.extraVolumes and conductor.extraVolumeMounts cannot use the name openbao-token while pipeline.vault.designTime.enabled is true: the chart mounts the token of the platform under that name"
+
+  - it: should fail when an extra volume mount already uses the name of the platform's token volume
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+      pipeline.vault.designTime.enabled: true
+      pipeline.vault.designTime.authRole: conductor
+      conductor.extraVolumeMounts:
+        - name: openbao-token
+          mountPath: /somewhere
+    asserts:
+      - failedTemplate:
+          errorMessage: "conductor.extraVolumes and conductor.extraVolumeMounts cannot use the name openbao-token while pipeline.vault.designTime.enabled is true: the chart mounts the token of the platform under that name"
+
+  - it: should keep extra volumes of other names beside the platform's token volume, and allow that name while the platform has none
+    template: conductor-deployment.yaml
+    set:
+      pipeline.vault.enabled: true
+      pipeline.vault.address: http://openbao.openbao.svc.cluster.local:8200
+      pipeline.vault.authRole: pipeline
+      conductor.extraVolumes:
+        - name: openbao-token
+          emptyDir: {}
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: openbao-token
+            emptyDir: {}

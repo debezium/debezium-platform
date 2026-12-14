@@ -358,6 +358,17 @@
           }
         }
       },
+      "DesignTime" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "authRole" : {
+            "type" : "string"
+          }
+        }
+      },
       "DestinationRequest" : {
         "type" : "object",
         "required" : [ "name", "type", "schema" ],
@@ -379,13 +390,6 @@
           },
           "connection" : {
             "$ref" : "#/components/schemas/NamedRef"
-          },
-          "vaults" : {
-            "type" : "array",
-            "uniqueItems" : true,
-            "items" : {
-              "$ref" : "#/components/schemas/NamedRef"
-            }
           },
           "config" : {
             "type" : "object",
@@ -1000,13 +1004,6 @@
           "connection" : {
             "$ref" : "#/components/schemas/NamedRef"
           },
-          "vaults" : {
-            "type" : "array",
-            "uniqueItems" : true,
-            "items" : {
-              "$ref" : "#/components/schemas/NamedRef"
-            }
-          },
           "config" : {
             "type" : "object",
             "additionalProperties" : { }
@@ -1149,13 +1146,6 @@
             "type" : "string",
             "minLength" : 1
           },
-          "vaults" : {
-            "type" : "array",
-            "uniqueItems" : true,
-            "items" : {
-              "$ref" : "#/components/schemas/NamedRef"
-            }
-          },
           "config" : {
             "type" : "object",
             "additionalProperties" : { }
@@ -1206,20 +1196,30 @@
       },
       "VaultRequest" : {
         "type" : "object",
-        "required" : [ "name" ],
+        "required" : [ "name", "path", "items" ],
         "properties" : {
           "name" : {
             "type" : "string",
+            "pattern" : "[a-z0-9]([a-z0-9-]*[a-z0-9])?",
             "minLength" : 1
           },
-          "plaintext" : {
-            "type" : "boolean"
+          "description" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string",
+            "pattern" : "\\S"
+          },
+          "designTimePath" : {
+            "type" : "string"
           },
           "items" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "type" : "string"
-            }
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "pattern" : "[^{}\\x00-\\x1F\\x7F]+"
+            },
+            "minItems" : 1
           }
         }
       },
@@ -1233,14 +1233,78 @@
           "name" : {
             "type" : "string"
           },
-          "plaintext" : {
-            "type" : "boolean"
+          "description" : {
+            "type" : "string"
+          },
+          "path" : {
+            "type" : "string"
+          },
+          "designTimePath" : {
+            "type" : "string"
           },
           "items" : {
-            "type" : "object",
-            "additionalProperties" : {
+            "type" : "array",
+            "items" : {
               "type" : "string"
             }
+          },
+          "usedBy" : {
+            "$ref" : "#/components/schemas/VaultUsage"
+          }
+        }
+      },
+      "VaultSettingsResponse" : {
+        "type" : "object",
+        "properties" : {
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "authRole" : {
+            "type" : "string"
+          },
+          "authMount" : {
+            "type" : "string"
+          },
+          "audience" : {
+            "type" : "string"
+          },
+          "designTime" : {
+            "$ref" : "#/components/schemas/DesignTime"
+          }
+        }
+      },
+      "VaultUsage" : {
+        "type" : "object",
+        "properties" : {
+          "sources" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NamedRef"
+            }
+          },
+          "destinations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NamedRef"
+            }
+          },
+          "transforms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NamedRef"
+            }
+          },
+          "connections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NamedRef"
+            }
+          },
+          "platformSettings" : {
+            "type" : "boolean"
           }
         }
       },
@@ -2284,6 +2348,9 @@
                 }
               }
             }
+          },
+          "409" : {
+            "description" : "The connection takes its credentials from a vault and the platform could not read them: nothing was tried"
           },
           "401" : {
             "description" : "Not Authorized"
@@ -3580,6 +3647,33 @@
                   "items" : {
                     "$ref" : "#/components/schemas/VaultResponse"
                   }
+                }
+              }
+            }
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ]
+      }
+    },
+    "/api/vaults/settings" : {
+      "get" : {
+        "summary" : "Returns the settings every vault shares",
+        "tags" : [ "vaults" ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VaultSettingsResponse"
                 }
               }
             }
