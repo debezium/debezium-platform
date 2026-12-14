@@ -379,6 +379,7 @@ const PipelineLog: FC<PipelineLogProps> = ({
           variant="warning"
           isInline
           title={t(`pipeline:logs.stream.${streamStatus}`)}
+          style={{marginBottom: '10px'}}
         />
       )}
       <LogViewer

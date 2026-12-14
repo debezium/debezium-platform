@@ -183,59 +183,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <MastheadContent>
           <Toolbar id="masthead-toggle" isStatic>
             <ToolbarContent style={{ display: "flex", justifyContent: "flex-end" }}>
-              <ToolbarGroup
-                variant="action-group-plain"
-              >
-                <ToolbarItem visibility={{ default: 'hidden', md: 'visible' }}>
-                  <Tooltip content={t('glassMode')} position="bottom" >
-                    <Button variant="stateful" icon={<GlassModeIcon color="currentColor" />} state={!glassMode? "read" : "unread"} onClick={toggleGlassMode}>
-     
-      </Button>
-     
-                  </Tooltip>
-                </ToolbarItem>
-                <ToolbarItem visibility={{ default: 'hidden', md: 'visible' }}>
-                  <div data-tour="theme-selector">
-                  <Dropdown
-                    id="single-select"
-                    isOpen={isThemeDropdownOpen}
-                    selected={selectedTheme}
-                    onSelect={onSelect}
-                    onOpenChange={(isOpen) => setIsThemeDropdownOpen(isOpen)}
-                    toggle={toggle}
-                    popperProps={{ flipBehavior: ['bottom', 'bottom-start'], position: 'right' }}
-                  >
-                    <DropdownList>
-                      <DropdownItem value="system" icon={<SystemThemeIcon color="var(--pf-global--Color--100)" />} description={t('systemPreference')}>{t('system')}</DropdownItem>
-                      <DropdownItem value="light" icon={<LightThemeIcon color="var(--pf-global--Color--100)" />} description={t('lightMode')}>{t('light')}</DropdownItem>
-                      <DropdownItem value="dark" icon={<DarkThemeIcon color="var(--pf-global--Color--100)" />} description={t('darkMode')}>{t('dark')}</DropdownItem>
-                    </DropdownList>
-                  </Dropdown>
-                  </div>
-                </ToolbarItem>
-              </ToolbarGroup>
-              {showNotificationDrawerBadge && (
-                <>
-                  <ToolbarItem variant="separator" />
-                  <ToolbarGroup variant="action-group-plain">
-                    <ToolbarItem>
-                      <NotificationBadge
-                        variant={
-                          getNotificationBadgeVariant() as
-                            | NotificationBadgeVariant
-                            | "read"
-                            | "unread"
-                            | "attention"
-                            | undefined
-                        }
-                        onClick={handleNotificationBadgeClick}
-                        aria-label="Notifications"
-                      />
-                    </ToolbarItem>
-                  </ToolbarGroup>
-                </>
-              )}
-              <ToolbarItem variant="separator" />
+
+                 
               <ToolbarGroup variant="action-group-plain">
                 <ToolbarItem>
                   <Dropdown
@@ -288,6 +237,60 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                   </Dropdown>
                 </ToolbarItem>
               </ToolbarGroup>
+                 <ToolbarItem variant="separator" />
+              <ToolbarGroup
+                variant="action-group-plain"
+              >
+                <ToolbarItem visibility={{ default: 'hidden', md: 'visible' }}>
+                  <Tooltip content={t('glassMode')} position="bottom" >
+                    <Button variant="stateful" icon={<GlassModeIcon color="currentColor" />} state={!glassMode? "read" : "unread"} onClick={toggleGlassMode}>
+     
+      </Button>
+     
+                  </Tooltip>
+                </ToolbarItem>
+                <ToolbarItem visibility={{ default: 'hidden', md: 'visible' }}>
+                  <div data-tour="theme-selector">
+                  <Dropdown
+                    id="single-select"
+                    isOpen={isThemeDropdownOpen}
+                    selected={selectedTheme}
+                    onSelect={onSelect}
+                    onOpenChange={(isOpen) => setIsThemeDropdownOpen(isOpen)}
+                    toggle={toggle}
+                    popperProps={{ flipBehavior: ['bottom', 'bottom-start'], position: 'right' }}
+                  >
+                    <DropdownList>
+                      <DropdownItem value="system" icon={<SystemThemeIcon color="var(--pf-global--Color--100)" />} description={t('systemPreference')}>{t('system')}</DropdownItem>
+                      <DropdownItem value="light" icon={<LightThemeIcon color="var(--pf-global--Color--100)" />} description={t('lightMode')}>{t('light')}</DropdownItem>
+                      <DropdownItem value="dark" icon={<DarkThemeIcon color="var(--pf-global--Color--100)" />} description={t('darkMode')}>{t('dark')}</DropdownItem>
+                    </DropdownList>
+                  </Dropdown>
+                  </div>
+                </ToolbarItem>
+              </ToolbarGroup>
+              {showNotificationDrawerBadge && (
+                <>
+                  <ToolbarItem variant="separator" />
+                  <ToolbarGroup variant="action-group-plain">
+                    <ToolbarItem>
+                      <NotificationBadge
+                        variant={
+                          getNotificationBadgeVariant() as
+                            | NotificationBadgeVariant
+                            | "read"
+                            | "unread"
+                            | "attention"
+                            | undefined
+                        }
+                        onClick={handleNotificationBadgeClick}
+                        aria-label="Notifications"
+                      />
+                    </ToolbarItem>
+                  </ToolbarGroup>
+                </>
+              )}
+        
               {identity.iamEnabled && (
                 <>
                   <ToolbarItem variant="separator" />
