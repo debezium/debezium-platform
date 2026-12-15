@@ -50,7 +50,7 @@ public class InstructLabConnectionValidator implements ConnectionValidator {
             return ConnectionValidationResult.failed("Taxonomies must be specified for InstructLab connection");
         }
 
-        for (String taxonomy : taxonomies.split(",")) {
+        for (String taxonomy : taxonomies.split(",", -1)) {
             String name = taxonomy.trim();
             if (name.isEmpty()) {
                 return ConnectionValidationResult.failed("Taxonomies must not contain empty names for InstructLab connection");

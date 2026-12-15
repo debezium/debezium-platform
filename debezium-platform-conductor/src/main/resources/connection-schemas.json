@@ -697,11 +697,7 @@
         },
         "topic.arn": {
           "type": "string",
-          "title": "Default SNS topic ARN to publish to (required unless topic.arn.prefix is set)"
-        },
-        "topic.arn.prefix": {
-          "type": "string",
-          "title": "Prefix prepended to the destination name to build the topic ARN (required unless topic.arn is set)"
+          "title": "Default SNS topic ARN to publish to (required unless topic.arn.prefix is set as an additional property)"
         },
         "endpoint": {
           "type": "string",

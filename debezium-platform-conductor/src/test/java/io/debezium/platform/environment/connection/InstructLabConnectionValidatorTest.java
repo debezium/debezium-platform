@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.debezium.doc.FixFor;
 import io.debezium.platform.data.dto.ConnectionValidationResult;
@@ -106,6 +108,16 @@ class InstructLabConnectionValidatorTest {
     @FixFor("debezium/dbz#2106")
     void shouldFailWhenTaxonomiesContainsEmptyName() {
         ConnectionValidationResult result = validate(with(VALID, "taxonomies", "faq,,docs"));
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.message()).contains("empty names");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { ",", "faq," })
+    @FixFor("debezium/dbz#2106")
+    void shouldFailWhenTaxonomiesHasOnlyDelimitersOrTrailingEmptyName(String taxonomies) {
+        ConnectionValidationResult result = validate(with(VALID, "taxonomies", taxonomies));
 
         assertThat(result.valid()).isFalse();
         assertThat(result.message()).contains("empty names");
