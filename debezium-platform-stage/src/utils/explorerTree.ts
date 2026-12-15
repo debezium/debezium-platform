@@ -20,6 +20,24 @@ function pushUnique(list: string[], value: string) {
 }
 
 /**
+ * Matches a saved include-list name against a collection node.
+ * Older builds saved SQL Server and Oracle tables as catalog.schema.table, while the
+ * collections response now lists schema.table. A saved name therefore also matches when
+ * it is the node's fully qualified name prefixed by the catalog it belongs to.
+ */
+export function collectionMatchesSavedName(
+    node: ExplorerNode,
+    savedName: string,
+    catalogName?: string | null
+): boolean {
+    const fullyQualifiedName = node.fullyQualifiedName || node.selectionValue;
+    return (
+        savedName === fullyQualifiedName ||
+        (isPresentName(catalogName) && savedName === `${catalogName}.${fullyQualifiedName}`)
+    );
+}
+
+/**
  * Builds the checkbox tree from the collections response.
  * Blank catalog or schema levels are skipped and their children are attached to the named parent.
  */
