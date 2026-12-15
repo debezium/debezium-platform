@@ -10,6 +10,7 @@ import {
 } from "@patternfly/react-core";
 import { LockIcon } from "@patternfly/react-icons";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { useIdentity } from "./identity";
 
 export const SessionLoading = ({ label }: { label?: string }) => {
@@ -75,10 +76,12 @@ export const NoAccess = () => {
 export const PermissionDenied = ({ permission }: { permission: string }) => {
   const { t } = useTranslation();
   const identity = useIdentity();
+  const navigate = useNavigate();
   return (
     <SessionState
       title={t("auth.deniedTitle")}
       body={t("auth.deniedBody", { permission })}
+      primary={{ label: t("goToHome"), onClick: () => navigate("/") }}
       secondary={
         identity.signOut
           ? { label: t("auth.signOut"), onClick: identity.signOut }

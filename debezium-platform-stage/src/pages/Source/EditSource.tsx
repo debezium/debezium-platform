@@ -29,6 +29,8 @@ import EditConfirmationModel from "../components/EditConfirmationModel";
 import { resolveSourcePageViewMode } from "./sourcePageNavigation";
 import { catalogDescriptorPath, sourcesPath, sourcePath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
+import { NotFound } from "../NotFound/NotFound";
+import { isNumericId } from "../../utils/helpers";
 
 const EditSource: React.FunctionComponent = () => {
   const { t } = useTranslation();
@@ -76,7 +78,7 @@ const EditSource: React.FunctionComponent = () => {
 
     queryFn: () => fetchData<Source>(sourcePath(routeSourceId)),
 
-    enabled: !!routeSourceId
+    enabled: isNumericId(routeSourceId)
   });
 
   const connectorType = source?.type;
@@ -233,6 +235,10 @@ const EditSource: React.FunctionComponent = () => {
       </PageSection>
     );
   };
+
+  if (!isNumericId(routeSourceId)) {
+    return <NotFound />;
+  }
 
   return (
     <>

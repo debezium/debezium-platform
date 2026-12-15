@@ -37,6 +37,8 @@ import { getActivePipelineCount } from "@components/UsedIn";
 import { resolveTransformPageViewMode, transformPageNavState } from "./transformPageNavigation";
 import { transformsPath, transformPath, pipelinesPath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
+import { NotFound } from "../NotFound/NotFound";
+import { isNumericId } from "../../utils/helpers";
 
 export interface IEditTransformsProps {
   onSelection?: (selection: TransformData) => void;
@@ -102,7 +104,7 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
 
     queryFn: () => fetchData<TransformData>(transformPath(transformId)),
 
-    enabled: !!transformId
+    enabled: isNumericId(transformId)
   });
 
   const usedInCount =
@@ -269,6 +271,10 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
       </PageSection>
     );
   };
+
+  if (!isNumericId(transformId)) {
+    return <NotFound />;
+  }
 
   return (
     <>

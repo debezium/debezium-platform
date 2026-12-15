@@ -1,13 +1,34 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
+import { server } from "../__mocks__/server";
+import { AppLayout } from "../appLayout/AppLayout";
 import { render } from "../__test__/unit/test-utils";
 import { IdentityProvider, OPEN_ACCESS, type Identity } from "./identity";
-import { NoAccess, PermissionDenied } from "./SessionScreens";
 import { OidcBoundary } from "./OidcBoundary";
-import { AppLayout } from "../appLayout/AppLayout";
-import { http, HttpResponse } from "msw";
-import { server } from "../__mocks__/server";
+import { NoAccess, PermissionDenied } from "./SessionScreens";
+
+const { mockNavigate } = vi.hoisted(() => ({
+  mockNavigate: vi.fn(),
+}));
+
+vi.mock("react-router-dom", async () => {
+  const actual = await vi.importActual<typeof import("react-router-dom")>("react-router-dom");
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+  };
+});
+
+vi.mock("../config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../config")>();
+  return {
+    ...actual,
+    getOidcIssuer: () => "",
+    getOidcClientId: () => "",
+  };
+});
 
 const signedIn = (overrides: Partial<Identity> = {}): Identity => ({
   ...OPEN_ACCESS,
@@ -35,7 +56,8 @@ describe("session screens", () => {
     expect(identity.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("names the permission a direct visit is missing", () => {
+  it("names the permission a direct visit is missing and offers a way home", async () => {
+    mockNavigate.mockClear();
     render(
       <IdentityProvider value={signedIn({ status: "ready", permissions: ["alert:read"] })}>
         <PermissionDenied permission="source:read" />
@@ -43,6 +65,8 @@ describe("session screens", () => {
     );
 
     expect(screen.getByText(/source:read/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Go to home" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/");
   });
 
   it("renders the application when no issuer is configured", () => {

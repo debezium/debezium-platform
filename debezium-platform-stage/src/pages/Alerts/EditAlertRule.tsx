@@ -35,6 +35,8 @@ import { useResourceQuery } from "../../hooks/useResourceQuery";
 import { AlertRule, AlertRuleRequest, NotificationChannel } from "./alertsTypes";
 import AlertRuleForm from "./AlertRuleForm";
 import style from "../../styles/createConnector.module.css";
+import { NotFound } from "../NotFound/NotFound";
+import { isNumericId } from "../../utils/helpers";
 
 const EDIT_FORM_ID = "edit-alert-rule-form";
 
@@ -85,6 +87,10 @@ const EditAlertRule: React.FunctionComponent = () => {
     }
     setIsSaving(false);
   };
+
+  if (!isNumericId(ruleIdParam)) {
+    return <NotFound />;
+  }
 
   if (rulesLoading) {
     return (

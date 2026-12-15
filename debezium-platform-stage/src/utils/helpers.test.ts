@@ -6,6 +6,7 @@ import {
   getConnectorTypeName,
   getDatabaseType,
   isEmpty,
+  isNumericId,
   nextCopyName,
   openDBZIssues,
 } from "./helpers";
@@ -19,6 +20,14 @@ describe("isEmpty", () => {
 
   it("returns false when keys exist", () => {
     expect(isEmpty({ a: 1 })).toBe(false);
+  });
+});
+
+describe("isNumericId", () => {
+  it("accepts a numeric resource id and rejects a path typo", () => {
+    expect(isNumericId("12")).toBe(true);
+    expect(isNumericId("catalogs")).toBe(false);
+    expect(isNumericId(undefined)).toBe(false);
   });
 });
 

@@ -112,7 +112,7 @@ const lastPutPayload = () =>
 describe("EditConnection description field", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    hoisted.search = "";
+    hoisted.search = "state=edit";
     vi.mocked(useQuery).mockReturnValue({
       data: [],
       error: null,
@@ -239,6 +239,16 @@ describe("EditConnection description field", () => {
 
   it("renders the description as read-only text in view mode", async () => {
     hoisted.search = "state=view";
+    mockApi(UNRELATED_SCHEMA);
+    render(<EditConnection />);
+    await waitFor(() =>
+      expect(screen.getByText("Primary OLTP database")).toBeInTheDocument(),
+    );
+    expect(input("connection-description")).toBeNull();
+  });
+
+  it("opens in view mode when the URL does not set state", async () => {
+    hoisted.search = "";
     mockApi(UNRELATED_SCHEMA);
     render(<EditConnection />);
     await waitFor(() =>
