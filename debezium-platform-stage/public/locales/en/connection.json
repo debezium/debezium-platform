@@ -61,6 +61,10 @@
             "empty_key": "Enter a key, or clear the value.",
             "empty_value": "Enter a value for this key."
         }
+    },
+    "vaultReference": {
+        "notValidatedTitle": "Not validated: the credentials were not read",
+        "notValidatedDescription": "{{reason}} You can save the connection."
     }
 
 }

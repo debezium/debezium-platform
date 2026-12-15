@@ -12,7 +12,8 @@ export type CachedResource =
   | "destinations"
   | "transforms"
   | "connections"
-  | "pipelines";
+  | "pipelines"
+  | "vaults";
 
 // List keys match useResourceQuery("sources") -> ["sources"].
 // The singular prefix also matches detail queries such as ["source", id].
@@ -23,6 +24,7 @@ const RESOURCE_QUERY_KEYS: Record<CachedResource, readonly QueryKey[]> = {
   transforms: [["transforms"], ["transform"]],
   connections: [["connections"], ["connectionsList"]],
   pipelines: [["pipelines"]],
+  vaults: [["vaults"], ["vault"]],
 };
 
 /**
@@ -35,13 +37,19 @@ const RESOURCE_QUERY_KEYS: Record<CachedResource, readonly QueryKey[]> = {
  * conductor rejects deleting a resource that is still referenced, so that path
  * should be unreachable — it is covered here anyway rather than trusting a remote
  * check we do not control. The cost either way is one refetch of a short list.
+ *
+ * A vault row carries `usedBy`: the names of the sources, destinations, transforms and connections
+ * that refer to it. The conductor derives a binding from the references in a configuration,
+ * including the configuration of a connection, so saving any of these four can change
+ * what a vault row shows.
  */
 const EMBEDDED_IN: Record<CachedResource, readonly CachedResource[]> = {
-  sources: ["pipelines"],
-  destinations: ["pipelines"],
-  transforms: ["pipelines"],
-  connections: ["sources", "destinations"],
+  sources: ["pipelines", "vaults"],
+  destinations: ["pipelines", "vaults"],
+  transforms: ["pipelines", "vaults"],
+  connections: ["sources", "destinations", "vaults"],
   pipelines: [], // nothing embeds a pipeline
+  vaults: [], // a vault in use cannot be renamed, so no embedded copy goes stale
 };
 
 export type ResourceWriteVariables = {

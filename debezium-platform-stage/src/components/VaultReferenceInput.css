@@ -1,0 +1,14 @@
+.vault-reference-input {
+  position: relative;
+  width: 100%;
+}
+
+.vault-reference-input__menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: var(--pf-t--global--z-index--md);
+  min-width: 100%;
+  max-height: 16rem;
+  overflow-y: auto;
+}

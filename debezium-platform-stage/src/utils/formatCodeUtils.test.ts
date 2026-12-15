@@ -9,7 +9,6 @@ describe("formatCode", () => {
       description: "d",
       type: "ignored",
       schema: "ignored",
-      vaults: [],
       config: {
         "connector.class": "io.debezium.connector.mysql.MySqlConnector",
         "database.hostname": "db",

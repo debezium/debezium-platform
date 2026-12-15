@@ -37,6 +37,7 @@ public abstract class SourceMapper extends BaseMapper {
     public void applyToView(SourceRequest request, Source view) {
         applyBasicFields(request, view);
         view.setConnection(toViewRef(ConnectionReference.class, request.connection()));
-        view.setVaults(toViewRefSet(VaultReference.class, request.vaults()));
+        // The vaults a resource is bound to are derived from the references in its configuration
+        // when it is saved (VaultBindingService); a request does not carry them.
     }
 }

@@ -16,6 +16,7 @@ import {
 } from "@patternfly/react-core";
 import { ExclamationCircleIcon, TrashIcon } from "@patternfly/react-icons";
 import { useTranslation } from "react-i18next";
+import VaultReferenceInput from "./VaultReferenceInput";
 import type {
   AdditionalPropertyRow,
   AdditionalPropertyRowErrorCode,
@@ -113,7 +114,7 @@ const AdditionalPropertiesRows: React.FunctionComponent<AdditionalPropertiesRows
                     {/* Render input based on the selected value type */}
                     {row.valueKind === "string" && (
                       <FormGroup fieldId={`${fieldIdPrefix}-value-input-${rowId}`} isRequired={!viewMode}>
-                        <TextInput
+                        <VaultReferenceInput
                           readOnlyVariant={viewMode ? "plain" : undefined}
                           isRequired={!viewMode}
                           type="text"

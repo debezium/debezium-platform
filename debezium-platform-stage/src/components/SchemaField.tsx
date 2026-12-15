@@ -14,6 +14,7 @@ import {
 import { ExclamationCircleIcon } from "@patternfly/react-icons";
 import { SchemaProperty } from "../apis/types";
 import { capitalizeLabel } from "@utils/helpers";
+import VaultReferenceInput from "./VaultReferenceInput";
 import "./SchemaField.css";
 
 interface SchemaFieldProps {
@@ -94,7 +95,7 @@ const SchemaField: React.FC<SchemaFieldProps> = ({
     }
 
     return (
-      <TextInput
+      <VaultReferenceInput
         id={fieldId}
         type="text"
         value={value}

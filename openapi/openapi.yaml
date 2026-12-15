@@ -265,6 +265,13 @@ components:
         config:
           type: object
           additionalProperties: {}
+    DesignTime:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        authRole:
+          type: string
     DestinationRequest:
       type: object
       required:
@@ -285,11 +292,6 @@ components:
           minLength: 1
         connection:
           $ref: "#/components/schemas/NamedRef"
-        vaults:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: "#/components/schemas/NamedRef"
         config:
           type: object
           additionalProperties: {}
@@ -756,11 +758,6 @@ components:
           minLength: 1
         connection:
           $ref: "#/components/schemas/NamedRef"
-        vaults:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: "#/components/schemas/NamedRef"
         config:
           type: object
           additionalProperties: {}
@@ -866,11 +863,6 @@ components:
         schema:
           type: string
           minLength: 1
-        vaults:
-          type: array
-          uniqueItems: true
-          items:
-            $ref: "#/components/schemas/NamedRef"
         config:
           type: object
           additionalProperties: {}
@@ -931,16 +923,26 @@ components:
       type: object
       required:
       - name
+      - path
+      - items
       properties:
         name:
           type: string
+          pattern: "[a-z0-9]([a-z0-9-]*[a-z0-9])?"
           minLength: 1
-        plaintext:
-          type: boolean
+        description:
+          type: string
+        path:
+          type: string
+          pattern: \S
+        designTimePath:
+          type: string
         items:
-          type: object
-          additionalProperties:
+          type: array
+          items:
             type: string
+            pattern: "[^{}\\x00-\\x1F\\x7F]+"
+          minItems: 1
     VaultResponse:
       type: object
       properties:
@@ -949,12 +951,54 @@ components:
           format: int64
         name:
           type: string
-        plaintext:
-          type: boolean
+        description:
+          type: string
+        path:
+          type: string
+        designTimePath:
+          type: string
         items:
-          type: object
-          additionalProperties:
+          type: array
+          items:
             type: string
+        usedBy:
+          $ref: "#/components/schemas/VaultUsage"
+    VaultSettingsResponse:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        address:
+          type: string
+        authRole:
+          type: string
+        authMount:
+          type: string
+        audience:
+          type: string
+        designTime:
+          $ref: "#/components/schemas/DesignTime"
+    VaultUsage:
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+        destinations:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+        transforms:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+        connections:
+          type: array
+          items:
+            $ref: "#/components/schemas/NamedRef"
+        platformSettings:
+          type: boolean
     Visualization:
       type: object
       properties:
@@ -1670,6 +1714,9 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/CatalogNode"
+        "409":
+          description: "The connection takes its credentials from a vault and the\
+            \ platform could not read them: nothing was tried"
         "401":
           description: Not Authorized
         "403":
@@ -2564,6 +2611,24 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/VaultResponse"
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      security:
+      - SecurityScheme: []
+  /api/vaults/settings:
+    get:
+      summary: Returns the settings every vault shares
+      tags:
+      - vaults
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VaultSettingsResponse"
         "401":
           description: Not Authorized
         "403":

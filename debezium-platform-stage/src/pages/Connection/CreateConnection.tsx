@@ -28,6 +28,8 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { PageHeader } from "@patternfly/react-component-groups";
 import { connectionsPath, connectionSchemasPath, connectionValidatePath } from "../../apis/endpoints";
+import VaultReferenceInput from "@components/VaultReferenceInput";
+import { validationAllowsSave } from "./connectionValidation";
 import { PermissionButton } from "../../auth/PermissionButton";
 
 export interface ICreateConnectionProps {
@@ -169,20 +171,7 @@ const CreateConnection: React.FunctionComponent<ICreateConnectionProps> = ({ sel
                 url: connectionValidatePath(),
                 payload,
             });
-            if (result && "valid" in result && result.valid === false) {
-                addNotification(
-                    "danger",
-                    `Connection validation failed`,
-                    `${result.errorType}: ${result.message}`
-                );
-            } else {
-                addNotification(
-                    "success",
-                    `Validation successful`,
-                    `Connection validated successfully.`
-                );
-                setConnectionValidated(true);
-            }
+            setConnectionValidated(validationAllowsSave(result, addNotification, t));
         } catch {
             addNotification(
                 "danger",
@@ -417,7 +406,7 @@ const CreateConnection: React.FunctionComponent<ICreateConnectionProps> = ({ sel
                                                             render={({ field }) => (
                                                                 <InputGroup>
                                                                     <InputGroupItem isFill>
-                                                                        <TextInput
+                                                                        <VaultReferenceInput
                                                                             id={propertyName}
                                                                             type={passwordVisible[propertyName] ? "text" : "password"}
                                                                             {...field}
@@ -440,13 +429,13 @@ const CreateConnection: React.FunctionComponent<ICreateConnectionProps> = ({ sel
                                                             name={propertyName}
                                                             rules={{ required: selectedSchemaProperties.required.includes(propertyName) }}
                                                             control={control}
-                                                            render={({ field }) => <TextInput id={propertyName}  {...field} validated={_.get(errors, propertyName) ? "error" : "default"} />}
+                                                            render={({ field }) => <VaultReferenceInput id={propertyName}  {...field} validated={_.get(errors, propertyName) ? "error" : "default"} />}
                                                         />}
                                                         {propertySchema.type === "list" && <Controller
                                                             name={propertyName}
                                                             rules={{ required: selectedSchemaProperties.required.includes(propertyName) }}
                                                             control={control}
-                                                            render={({ field }) => <TextInput id={propertyName}  {...field} validated={_.get(errors, propertyName) ? "error" : "default"} />}
+                                                            render={({ field }) => <VaultReferenceInput id={propertyName}  {...field} validated={_.get(errors, propertyName) ? "error" : "default"} />}
                                                         />}
                                                         {propertySchema.type === "integer" && <Controller
                                                             name={propertyName}

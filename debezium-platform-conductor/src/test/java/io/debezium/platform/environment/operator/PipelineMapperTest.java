@@ -9,6 +9,7 @@ import static io.debezium.platform.environment.database.DatabaseConnectionConfig
 import static io.debezium.platform.environment.database.DatabaseConnectionConfiguration.USERNAME;
 import static io.debezium.platform.environment.operator.OperatorPipelineController.LABEL_DBZ_CONDUCTOR_ID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -31,11 +32,13 @@ import io.debezium.doc.FixFor;
 import io.debezium.operator.api.model.runtime.metrics.Metrics;
 import io.debezium.operator.api.model.runtime.metrics.MetricsBuilder;
 import io.debezium.operator.api.model.runtime.templates.ContainerEnvVar;
+import io.debezium.operator.api.model.vault.VaultStore;
 import io.debezium.platform.config.PipelineConfigGroup;
 import io.debezium.platform.config.SecurityConfigGroup;
 import io.debezium.platform.config.SnapshotMonitoringConfigGroup;
 import io.debezium.platform.data.model.ConnectionEntity;
 import io.debezium.platform.domain.InternalCredentialService;
+import io.debezium.platform.domain.VaultService;
 import io.debezium.platform.domain.views.Connection;
 import io.debezium.platform.domain.views.Transform;
 import io.debezium.platform.domain.views.flat.DestinationFlat;
@@ -63,6 +66,9 @@ public class PipelineMapperTest {
 
     @Mock
     InternalCredentialService internalCredentialService;
+
+    @Mock
+    VaultService vaultService;
 
     private PipelineMapper pipelineMapper;
 
@@ -136,6 +142,162 @@ public class PipelineMapperTest {
         assertThat(result.getMetadata().getLabels())
                 .containsEntry("argocd.argoproj.io/instance", "debezium-platform")
                 .containsEntry(LABEL_DBZ_CONDUCTOR_ID, "1");
+    }
+
+    @Test
+    @FixFor("debezium/dbz#2596")
+    public void testMapper_ShouldLeaveAPipelineBoundToNoVaultUnchanged() {
+        when(pipelineConfigGroup.vault().enabled()).thenReturn(true);
+
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(
+                DATABASE, "customers",
+                USERNAME, "sa"));
+
+        var result = pipelineMapper.map(pipeline);
+
+        assertThat(result.getSpec().getVault().isEnabled()).isFalse();
+        assertThat(result.getSpec().getVault().getStores()).isEmpty();
+    }
+
+    @Test
+    @FixFor("debezium/dbz#2596")
+    public void testMapper_ShouldCarryReferencesAndVaultCoordinatesButNoValue() {
+        when(pipelineConfigGroup.vault().enabled()).thenReturn(true);
+        when(pipelineConfigGroup.vault().address()).thenReturn(Optional.of("http://openbao.openbao.svc.cluster.local:8200"));
+        when(pipelineConfigGroup.vault().authRole()).thenReturn(Optional.of("pipeline"));
+        when(pipelineConfigGroup.vault().authMount()).thenReturn("kubernetes");
+        when(pipelineConfigGroup.vault().audience()).thenReturn("openbao");
+        when(pipelineConfigGroup.vault().tokenExpirationSeconds()).thenReturn(600);
+        when(pipelineConfigGroup.monitoring().otel().enabled()).thenReturn(true);
+        when(pipelineConfigGroup.monitoring().otel().endpoint()).thenReturn(Optional.of("http://otel-collector:4318"));
+        pipelineMapper = createMapper();
+
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(
+                DATABASE, "customers",
+                USERNAME, "${vault::ecommerce/username}",
+                "password", "${vault::ecommerce/password}"));
+        registerVault("ecommerce", "db/ecommerce/creds/pipeline", "username", "password");
+
+        var result = pipelineMapper.map(pipeline);
+
+        // The references travel as they were typed: the pod resolves them, not the platform.
+        assertThat(result.getSpec().getSource().getConfig().getProps())
+                .containsEntry("database.user", "${vault::ecommerce/username}")
+                .containsEntry("database.password", "${vault::ecommerce/password}");
+
+        // The resource names the vault and the way to log in; the operator does the rest.
+        var vaultBlock = result.getSpec().getVault();
+        assertThat(vaultBlock.isEnabled()).isTrue();
+        assertThat(vaultBlock.getProjectedToken().getAudience()).isEqualTo("openbao");
+        assertThat(vaultBlock.getStores())
+                .extracting(VaultStore::getName, VaultStore::getAddress, VaultStore::getPath, VaultStore::getAuthRole)
+                .containsExactly(tuple("ecommerce", "http://openbao.openbao.svc.cluster.local:8200", "db/ecommerce/creds/pipeline", "pipeline"));
+
+        // What the mapper set before is still there, and nothing of the vault is added to it.
+        assertThat(result.getSpec().getRuntime().getEnvironment().getVars())
+                .extracting(ContainerEnvVar::getName)
+                .contains("OTEL_TRACES_EXPORTER")
+                .noneMatch(name -> name.startsWith("DEBEZIUM_VAULT_"));
+        assertThat(result.getSpec().getRuntime().getStorage().getExternal()).isEmpty();
+    }
+
+    /**
+     * The settings of the offset store and of the schema history come from the platform (the
+     * chart) and are copied into every resource. A reference in them stays a reference, and its
+     * vault is in the vault block.
+     */
+    @Test
+    @FixFor("debezium/dbz#2596")
+    public void testMapper_ShouldGiveTheVaultOfAReferenceInTheOffsetSettings() {
+        enableVault();
+        when(pipelineConfigGroup.offset().storage().config()).thenReturn(Map.of(
+                "jdbc.connection.user", "${vault::offset-store/username}",
+                "jdbc.connection.password", "${vault::offset-store/password}"));
+        pipelineMapper = createMapper();
+        registerVault("offset-store", "secret/data/platform/offsets", "username", "password");
+
+        var result = pipelineMapper.map(mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers", USERNAME, "sa")));
+
+        assertThat(result.getSpec().getSource().getOffset().getStore().getConfig().getProps())
+                .containsEntry("jdbc.connection.user", "${vault::offset-store/username}")
+                .containsEntry("jdbc.connection.password", "${vault::offset-store/password}");
+        assertThat(result.getSpec().getVault().getStores())
+                .extracting(VaultStore::getName, VaultStore::getPath)
+                .containsExactly(tuple("offset-store", "secret/data/platform/offsets"));
+    }
+
+    @Test
+    @FixFor("debezium/dbz#2596")
+    public void testMapper_ShouldGiveTheVaultOfAReferenceInTheSchemaHistorySettings() {
+        enableVault();
+        when(pipelineConfigGroup.schema().config()).thenReturn(Map.of(
+                "jdbc.connection.password", "${vault::history-store/password}"));
+        pipelineMapper = createMapper();
+        registerVault("history-store", "secret/data/platform/history", "password");
+
+        var result = pipelineMapper.map(mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers", USERNAME, "sa")));
+
+        assertThat(result.getSpec().getSource().getSchemaHistory().getStore().getConfig().getProps())
+                .containsEntry("jdbc.connection.password", "${vault::history-store/password}");
+        assertThat(result.getSpec().getVault().getStores())
+                .extracting(VaultStore::getName, VaultStore::getPath)
+                .containsExactly(tuple("history-store", "secret/data/platform/history"));
+    }
+
+    /**
+     * Nothing checks the settings of the platform before a pipeline is deployed: a vault or a
+     * key that does not exist is refused here, and no resource is made.
+     */
+    @Test
+    @FixFor("debezium/dbz#2596")
+    public void testMapper_ShouldRefuseAReferenceInTheOffsetSettingsToAnUnknownVaultOrKey() {
+        enableVault();
+        when(pipelineConfigGroup.offset().storage().config()).thenReturn(Map.of(
+                "jdbc.connection.password", "${vault::offset-store/password}"));
+        pipelineMapper = createMapper();
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers", USERNAME, "sa"));
+
+        assertThatThrownBy(() -> pipelineMapper.map(pipeline))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no vault named 'offset-store'");
+
+        registerVault("offset-store", "secret/data/platform/offsets", "username");
+
+        assertThatThrownBy(() -> pipelineMapper.map(pipeline))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("no key 'password'");
+    }
+
+    @Test
+    @FixFor("debezium/dbz#2596")
+    public void testMapper_ShouldRefuseAReferenceInTheSchemaHistorySettingsWhenTheIntegrationIsOff() {
+        when(pipelineConfigGroup.vault().enabled()).thenReturn(false);
+        when(pipelineConfigGroup.schema().config()).thenReturn(Map.of(
+                "jdbc.connection.password", "${vault::history-store/password}"));
+        pipelineMapper = createMapper();
+        var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers", USERNAME, "sa"));
+
+        assertThatThrownBy(() -> pipelineMapper.map(pipeline))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("${vault::history-store/password}")
+                .hasMessageContaining("not enabled");
+    }
+
+    private void enableVault() {
+        when(pipelineConfigGroup.vault().enabled()).thenReturn(true);
+        when(pipelineConfigGroup.vault().address()).thenReturn(Optional.of("http://openbao.openbao.svc.cluster.local:8200"));
+        when(pipelineConfigGroup.vault().authRole()).thenReturn(Optional.of("pipeline"));
+        when(pipelineConfigGroup.vault().authMount()).thenReturn("kubernetes");
+        when(pipelineConfigGroup.vault().audience()).thenReturn("openbao");
+        when(pipelineConfigGroup.vault().tokenExpirationSeconds()).thenReturn(600);
+    }
+
+    private void registerVault(String name, String path, String... keys) {
+        var registered = mock(io.debezium.platform.domain.views.Vault.class);
+        when(registered.getName()).thenReturn(name);
+        when(registered.getPath()).thenReturn(path);
+        when(registered.getItems()).thenReturn(List.of(keys));
+        when(vaultService.findRegistered(name)).thenReturn(Optional.of(registered));
     }
 
     @Test
@@ -545,7 +707,7 @@ public class PipelineMapperTest {
 
     private PipelineMapper createMapper() {
         return new PipelineMapper(pipelineConfigGroup, tableNameResolver, buildMetrics(pipelineConfigGroup),
-                snapshotMonitoringConfigGroup, securityConfigGroup, internalCredentialService);
+                snapshotMonitoringConfigGroup, securityConfigGroup, internalCredentialService, vaultService);
     }
 
     private static Metrics buildMetrics(PipelineConfigGroup config) {

@@ -46,7 +46,6 @@ public class VaultConsumer extends AbstractEventConsumer<Vault> {
     @Override
     public void accept(Long id, Optional<Vault> payload) {
         logger.info("Received vault event: " + id);
-        logger.info(">>> payload:  \n" + payload);
         var vaults = environment.vaults();
 
         payload.ifPresentOrElse(vaults::deploy, () -> vaults.undeploy(id));

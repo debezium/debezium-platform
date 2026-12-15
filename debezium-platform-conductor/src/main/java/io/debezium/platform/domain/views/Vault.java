@@ -5,7 +5,7 @@
  */
 package io.debezium.platform.domain.views;
 
-import java.util.Map;
+import java.util.List;
 
 import com.blazebit.persistence.view.CreatableEntityView;
 import com.blazebit.persistence.view.EntityView;
@@ -19,14 +19,22 @@ import io.debezium.platform.domain.views.refs.VaultReference;
 @CreatableEntityView
 @UpdatableEntityView
 public interface Vault extends VaultReference {
-    boolean isPlaintext();
+    String getDescription();
+
+    String getPath();
+
+    String getDesignTimePath();
 
     @MappingSingular
-    Map<String, String> getItems();
+    List<String> getItems();
 
     void setName(String name);
 
-    void setPlaintext(boolean plaintext);
+    void setDescription(String description);
 
-    void setItems(Map<String, String> items);
+    void setPath(String path);
+
+    void setDesignTimePath(String designTimePath);
+
+    void setItems(List<String> items);
 }

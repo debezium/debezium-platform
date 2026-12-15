@@ -1,0 +1,24 @@
+[
+  {
+    "id": 1,
+    "name": "ecommerce",
+    "description": "PostgreSQL ecommerce, dynamic role per pod",
+    "path": "db/ecommerce/creds/pipeline",
+    "designTimePath": "db/ecommerce/creds/conductor-metadata",
+    "items": ["username", "password"],
+    "usedBy": {
+      "sources": [{ "id": 11, "name": "orders-source" }],
+      "destinations": [],
+      "transforms": [{ "id": 31, "name": "mask-emails" }]
+    }
+  },
+  {
+    "id": 2,
+    "name": "kafka",
+    "description": null,
+    "path": "secret/data/kafka",
+    "designTimePath": null,
+    "items": ["password"],
+    "usedBy": { "sources": [], "destinations": [], "transforms": [] }
+  }
+]

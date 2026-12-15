@@ -41,6 +41,12 @@ export const connectionValidatePath = (): string => apiUrl("/api/connections/val
 export const connectionCollectionsPath = (id: PathId): string =>
   apiUrl(`/api/connections/${id}/collections`);
 
+export const vaultsPath = (): string => apiUrl("/api/vaults");
+
+export const vaultPath = (id: PathId): string => apiUrl(`/api/vaults/${id}`);
+
+export const vaultSettingsPath = (): string => apiUrl("/api/vaults/settings");
+
 export const pipelinesPath = (): string => apiUrl("/api/pipelines");
 
 export const pipelinePath = (id: PathId): string => apiUrl(`/api/pipelines/${id}`);

@@ -781,7 +781,6 @@ const CreateTransformForm = React.forwardRef<
         description,
         type: selectedEntry.class,
         schema: initialTransform?.schema ?? "schema321",
-        vaults: initialTransform?.vaults ?? [],
         config,
       };
 

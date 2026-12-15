@@ -1,3 +1,91 @@
 {
-    "vault": "vault"
+    "vault": "vault",
+    "page": {
+        "title": "Vaults",
+        "description": "A vault says where credentials are in your secret store and what their keys are called. The platform stores no secret: a pipeline reads the values itself when it starts.",
+        "emptyStateTitle": "No vault available",
+        "emptyStateDescription": "No vault is registered yet. Register one to use credentials from your secret store in connections, sources, destinations and transforms.",
+        "search": "Find by name...",
+        "searchLabel": "Search vaults by name"
+    },
+    "settings": {
+        "store": "Secret store",
+        "authRole": "Role",
+        "authMount": "Login mount",
+        "audience": "Token audience",
+        "designTimeRole": "Role of the platform",
+        "designTimeOff": "the platform does not read the secret store",
+        "notSet": "not set",
+        "help": "Every vault shares these settings of the platform. You need them to prepare the secret store: the role must be allowed to read the path."
+    },
+    "disabled": {
+        "title": "Vault integration is not enabled",
+        "description": "This platform does not resolve credentials from a secret store. An administrator enables it in the platform's configuration (pipeline.vault.enabled) and gives the address of the store and the role pipelines log in with."
+    },
+    "forbidden": {
+        "title": "You do not have access to vaults",
+        "description": "Reading vaults needs the permission {{permission}}. Ask an administrator of the platform."
+    },
+    "table": {
+        "ariaLabel": "vault table",
+        "path": "Runtime path",
+        "designTimePath": "Design-time path",
+        "sameAsRuntime": "same as runtime",
+        "keys": "Keys",
+        "notUsed": "Not used",
+        "usedByCount_one": "{{count}} resource",
+        "usedByCount_other": "{{count}} resources",
+        "usedByTitle": "Used in",
+        "sources": "Sources",
+        "destinations": "Destinations",
+        "transforms": "Transforms",
+        "connections": "Connections",
+        "platformSettings": "Platform settings",
+        "platformSettingsHelp": "The settings of the platform for the offset store or the schema history refer to this vault. Every pipeline uses it.",
+        "deleteInUse": "A vault in use cannot be deleted. Remove the references to it first."
+    },
+    "completion": {
+        "label": "Vault references"
+    },
+    "delete": {
+        "successTitle": "Delete successful",
+        "successDescription": "Vault \"{{name}}\" was deleted. Nothing changed in the secret store.",
+        "failedTitle": "Delete failed"
+    },
+    "form": {
+        "createTitle": "Add vault",
+        "createDescription": "Register where a set of credentials is in the secret store. Nothing is written to the store and no value is typed here.",
+        "editTitle": "Edit vault",
+        "editDescription": "Change where the credentials are, or the names of their keys.",
+        "name": "Name",
+        "nameHelp": "Used in references: small letters, digits and dashes, for example prod-db.",
+        "nameInvalid": "Use small letters, digits and dashes only, starting and ending with a letter or a digit.",
+        "nameRequired": "A name is required.",
+        "nameInUse": "The name cannot change while the vault is in use: references carry it.",
+        "description": "Description",
+        "path": "Runtime path",
+        "pathHelp": "The path a pipeline reads in the secret store, for example db/ecommerce/creds/pipeline or secret/data/kafka.",
+        "pathRequired": "A runtime path is required.",
+        "designTimePath": "Design-time path",
+        "designTimePathHelp": "Optional. The path the platform itself reads to validate a connection or list tables. Leave empty to use the runtime path.",
+        "keys": "Keys",
+        "keysHelp": "The names of the values at that path, for example username and password. Press Enter to add one.",
+        "keysRequired": "Add at least one key.",
+        "keyPlaceholder": "Add a key",
+        "keyAdd": "Add key",
+        "keyRemove": "Remove key {{key}}",
+        "references": "References",
+        "referencesHelp": "Type ${ in a configuration field to choose one, or paste it where a value is expected.",
+        "referencesEmpty": "Give the vault a name and at least one key to see its references.",
+        "create": "Add vault",
+        "save": "Save changes",
+        "cancel": "Cancel",
+        "createSuccessTitle": "Create successful",
+        "createSuccessDescription": "Vault \"{{name}}\" was registered.",
+        "editSuccessTitle": "Edit successful",
+        "editSuccessDescription": "Vault \"{{name}}\" was updated.",
+        "saveFailedTitle": "The vault could not be saved",
+        "writeForbidden": "Changing vaults needs the permission {{permission}}.",
+        "loadFailedTitle": "The vault could not be loaded"
+    }
 }

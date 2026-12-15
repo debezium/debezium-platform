@@ -130,6 +130,63 @@ export type Vault = {
   id: number;
 };
 
+/** A source, destination, transform or connection whose configuration refers to a vault. */
+export type VaultUser = {
+  id: number;
+  name: string;
+};
+
+/**
+ * What uses a vault. Derived by the conductor from the references; read-only.
+ * `platformSettings` is true when the platform's own settings for the offset store or the
+ * schema history refer to the vault: nothing is bound to it then, and every pipeline uses it.
+ */
+export type VaultUsage = {
+  sources: VaultUser[];
+  destinations: VaultUser[];
+  transforms: VaultUser[];
+  connections?: VaultUser[];
+  platformSettings?: boolean;
+};
+
+/**
+ * A vault as the catalog holds it: where the credentials are in the secret store and the
+ * names of their keys. The platform never holds a value, so none is ever in here.
+ */
+export type VaultEntry = {
+  id: number;
+  name: string;
+  description?: string | null;
+  path: string;
+  designTimePath?: string | null;
+  items: string[];
+  usedBy: VaultUsage;
+};
+
+/** What is sent to create or change a vault. `usedBy` is the conductor's, never sent. */
+export type VaultPayload = {
+  name: string;
+  description?: string;
+  path: string;
+  designTimePath?: string;
+  items: string[];
+};
+
+/** The settings every vault shares, from `GET /api/vaults/settings`. Nothing here is a secret. */
+export type VaultSettings = {
+  enabled: boolean;
+  address?: string | null;
+  authRole?: string | null;
+  /** Where the store mounts the Kubernetes authentication of this cluster. */
+  authMount?: string | null;
+  audience: string;
+  /**
+   * Whether the conductor itself reads the secret store, to check a connection that holds
+   * references, and the role it logs in with. Absent on a conductor that cannot.
+   */
+  designTime?: { enabled: boolean; authRole?: string | null } | null;
+};
+
 export type Transform = {
   name: string;
   id: number;
@@ -162,10 +219,13 @@ export type ConnectionConfig = {
   name: string;
 }
 
+/**
+ * What is sent to save a source or a destination. It carries no `vaults`: the conductor
+ * works out the vaults a resource is bound to from the references in its configuration.
+ */
 export type Payload = {
   type: string;
   schema: string;
-  vaults: Vault[];
   config: DestinationConfig;
   connection?: ConnectionConfig | Record<string, never>;
   description?: string;
@@ -326,10 +386,10 @@ export type TransformData = {
   id: number;
 };
 
+/** What is sent to save a transform. No `vaults`: see {@link Payload}. */
 export type TransformPayload = {
   type: string;
   schema: string;
-  vaults: Vault[];
   config: SourceConfig;
   description?: string;
   predicate?: Predicate;

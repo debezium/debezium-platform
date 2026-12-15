@@ -246,4 +246,20 @@ describe("EditConnection description field", () => {
     );
     expect(input("connection-description")).toBeNull();
   });
+
+  it("does not allow saving when a referenced value is missing", async () => {
+    mockApi(MATCHING_SCHEMA);
+    vi.mocked(createPost).mockResolvedValue({
+      data: { valid: false, message: "password is missing", errorType: "CREDENTIALS_NOT_FOUND" },
+      error: undefined,
+    } as any);
+    render(<EditConnection />);
+    await waitFor(() => expect(screen.getByText("Validate")).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText("Validate"));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled(),
+    );
+  });
 });

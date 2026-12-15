@@ -11,7 +11,6 @@ export function formatCode(connectorType: "source" | "destination", formatType: 
             "description": "",
             "type": kafkaFormat.config["connector.class"] || "",
             "schema": "schema123",
-            "vaults": [],
             "config": Object.keys(kafkaFormat.config || {}).reduce((acc: Record<string, string>, key) => {
                 if (key !== "connector.class") {
                     acc[key] = kafkaFormat.config[key];
@@ -62,7 +61,6 @@ export function formatCode(connectorType: "source" | "destination", formatType: 
             description,
             type: connectorClass,
             schema: "schema123",
-            vaults: [],
             config,
         };
     }
@@ -99,7 +97,6 @@ export function detectAndParseFormat(
                     description: parsed.description || "",
                     type: parsed.type || "",
                     schema: parsed.schema || "schema123",
-                    vaults: parsed.vaults || [],
                     config: parsed.config || {},
                 };
             }
@@ -170,7 +167,6 @@ export function extractTransformsAndPredicates(code: string | object): Transform
                 name: transformName,
                 type: "",
                 schema: "schema123",
-                vaults: [],
                 config: {},
                 description: `Transform: ${transformName}`
             });

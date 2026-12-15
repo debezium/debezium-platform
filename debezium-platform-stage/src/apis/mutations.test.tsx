@@ -52,12 +52,15 @@ describe("resource mutations", () => {
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     expect(deleteData).toHaveBeenCalledWith("/api/sources/1");
-    // Pipelines embed a copy of their source, so that list goes stale too. Still
-    // scoped: destinations, transforms and connections are left alone.
+    // Pipelines embed a copy of their source, so that list goes stale too, and a vault
+    // row lists the sources bound to it. Still scoped: destinations, transforms and
+    // connections are left alone.
     expect(invalidate.mock.calls.map((call) => call[0])).toEqual([
       { queryKey: ["sources"] },
       { queryKey: ["source"] },
       { queryKey: ["pipelines"] },
+      { queryKey: ["vaults"] },
+      { queryKey: ["vault"] },
     ]);
   });
 
@@ -81,6 +84,29 @@ describe("resource mutations", () => {
       { queryKey: ["source"] },
       { queryKey: ["destinations"] },
       { queryKey: ["destination"] },
+      { queryKey: ["vaults"] },
+      { queryKey: ["vault"] },
+    ]);
+  });
+
+  it("invalidates the vault list and the vault details when a vault is deleted", async () => {
+    vi.mocked(deleteData).mockResolvedValue(undefined);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const onSuccess = vi.fn();
+    const { result } = renderHook(
+      () => useDeleteData({ resource: "vaults", onSuccess }),
+      { wrapper }
+    );
+
+    act(() => {
+      result.current.mutate("/api/vaults/7");
+    });
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    // Nothing embeds a copy of a vault that could go stale: a vault in use keeps its name.
+    expect(invalidate.mock.calls.map((call) => call[0])).toEqual([
+      { queryKey: ["vaults"] },
+      { queryKey: ["vault"] },
     ]);
   });
 
@@ -132,6 +158,8 @@ describe("resource mutations", () => {
       { queryKey: ["sources"] },
       { queryKey: ["source"] },
       { queryKey: ["pipelines"] },
+      { queryKey: ["vaults"] },
+      { queryKey: ["vault"] },
     ]);
   });
 

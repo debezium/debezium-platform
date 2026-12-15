@@ -8,6 +8,8 @@ package io.debezium.platform.api;
 import static jakarta.ws.rs.core.MediaType.APPLICATION_JSON;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -31,9 +33,15 @@ import org.jboss.logging.Logger;
 
 import io.debezium.platform.api.dto.VaultRequest;
 import io.debezium.platform.api.dto.VaultResponse;
+import io.debezium.platform.api.dto.VaultSettingsResponse;
 import io.debezium.platform.api.mapper.VaultMapper;
+import io.debezium.platform.config.PipelineConfigGroup;
+import io.debezium.platform.config.VaultConfigGroup;
 import io.debezium.platform.config.security.Permissions;
 import io.debezium.platform.domain.VaultService;
+import io.debezium.platform.domain.vault.VaultBindingService;
+import io.debezium.platform.domain.vault.VaultBindingService.Bindings;
+import io.debezium.platform.domain.views.Vault;
 import io.debezium.platform.error.NotFoundException;
 import io.quarkus.security.PermissionsAllowed;
 
@@ -44,11 +52,34 @@ public class VaultResource {
     Logger logger;
     VaultService vaultService;
     VaultMapper mapper;
+    VaultBindingService vaultBindingService;
+    VaultConfigGroup vaultConfig;
 
-    public VaultResource(Logger logger, VaultService vaultService, VaultMapper mapper) {
+    public VaultResource(Logger logger, VaultService vaultService, VaultMapper mapper, VaultBindingService vaultBindingService,
+                         PipelineConfigGroup pipelineConfig) {
         this.logger = logger;
         this.vaultService = vaultService;
         this.mapper = mapper;
+        this.vaultBindingService = vaultBindingService;
+        this.vaultConfig = pipelineConfig.vault();
+    }
+
+    @Operation(summary = "Returns the settings every vault shares")
+    @APIResponse(responseCode = "200", content = @Content(mediaType = APPLICATION_JSON, schema = @Schema(implementation = VaultSettingsResponse.class, required = true)))
+    @PermissionsAllowed(Permissions.VAULT_READ)
+    @GET
+    @Path("/settings")
+    public Response getSettings() {
+        return Response.ok(new VaultSettingsResponse(
+                vaultConfig.enabled(),
+                vaultConfig.address().orElse(null),
+                vaultConfig.authRole().orElse(null),
+                vaultConfig.authMount(),
+                vaultConfig.audience(),
+                new VaultSettingsResponse.DesignTime(
+                        vaultConfig.enabled() && vaultConfig.designTime().enabled(),
+                        vaultConfig.designTime().authRole().orElse(null))))
+                .build();
     }
 
     @Operation(summary = "Returns all available vaults")
@@ -56,8 +87,9 @@ public class VaultResource {
     @PermissionsAllowed(Permissions.VAULT_READ)
     @GET
     public Response get() {
-        var vaults = vaultService.list();
-        return Response.ok(mapper.toResponseList(vaults)).build();
+        List<Vault> vaults = vaultService.list();
+        Map<Long, Bindings> bindings = vaultBindingService.boundTo(vaults);
+        return Response.ok(vaults.stream().map(vault -> toResponse(vault, bindings.get(vault.getId()))).toList()).build();
     }
 
     @Operation(summary = "Returns a vault with given id")
@@ -67,7 +99,7 @@ public class VaultResource {
     @Path("/{id}")
     public Response getById(@PathParam("id") Long id) {
         return vaultService.findById(id)
-                .map(mapper::toResponse)
+                .map(this::toResponse)
                 .map(dto -> Response.ok(dto).build())
                 .orElseGet(() -> Response.status(Response.Status.NOT_FOUND).build());
     }
@@ -83,7 +115,7 @@ public class VaultResource {
         URI uri = uriInfo.getAbsolutePathBuilder()
                 .path(Long.toString(created.getId()))
                 .build();
-        return Response.created(uri).entity(mapper.toResponse(created)).build();
+        return Response.created(uri).entity(toResponse(created)).build();
     }
 
     @Operation(summary = "Updates an existing vault")
@@ -95,7 +127,7 @@ public class VaultResource {
         var view = vaultService.findById(id).orElseThrow(() -> new NotFoundException(id));
         mapper.applyToView(request, view);
         var updated = vaultService.update(view);
-        return Response.ok(mapper.toResponse(updated)).build();
+        return Response.ok(toResponse(updated)).build();
     }
 
     @Operation(summary = "Deletes an existing vault")
@@ -106,5 +138,19 @@ public class VaultResource {
     public Response delete(@PathParam("id") Long id) {
         vaultService.delete(id);
         return Response.status(Response.Status.NO_CONTENT).build();
+    }
+
+    /**
+     * A vault is returned with what uses it, so that a client can show where it is used
+     * without reading every source, destination and transform, and can tell beforehand that a
+     * rename or a delete will be refused.
+     */
+    private VaultResponse toResponse(Vault view) {
+        return toResponse(view, vaultBindingService.boundTo(view));
+    }
+
+    private VaultResponse toResponse(Vault view, Bindings bindings) {
+        boolean platformSettings = !vaultBindingService.keysInPlatformSettings(view.getName()).isEmpty();
+        return mapper.toResponse(view, mapper.toUsage(bindings, platformSettings));
     }
 }

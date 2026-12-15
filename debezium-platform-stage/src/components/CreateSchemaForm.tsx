@@ -78,6 +78,7 @@ import { Catalog, CatalogApiResponse, ConnectorSchema, SchemaGroup, SchemaProper
 import ConnectorImage from "./ComponentImage";
 import TableViewComponent from "./TableViewComponent";
 import TableExplorerNotice from "./TableExplorerNotice";
+import { credentialsNotReadReason } from "@utils/vaultReference";
 import SchemaGroupSection from "./SchemaGroupSection";
 import CreateConnectionModal from "../pages/components/CreateConnectionModal";
 import {
@@ -533,6 +534,7 @@ const CreateSchemaForm = React.forwardRef<
       return (
         <TableExplorerNotice
           reason="unavailable"
+          detail={credentialsNotReadReason(collectionsQueryError)}
           onRetry={() => {
             void refetchCollections();
           }}
@@ -944,7 +946,6 @@ const CreateSchemaForm = React.forwardRef<
       description,
       type: initialSource?.type ?? connectorId,
       schema: initialSource?.schema ?? "schema321",
-      vaults: initialSource?.vaults ?? [],
       ...(selectedConnection ? { connection: selectedConnection } : {}),
       config,
     };

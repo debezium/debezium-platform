@@ -48,9 +48,8 @@ public abstract class TransformMapper extends BaseMapper {
 
     public void applyToView(TransformRequest request, Transform view) {
         applyBasicFields(request, view);
-        if (request.vaults() != null) {
-            view.setVaults(toViewRefSet(VaultReference.class, request.vaults()));
-        }
+        // The vaults a transform is bound to are derived from the references in its configuration
+        // when it is saved (VaultBindingService); a request does not carry them.
         if (request.predicate() != null) {
             Predicate pred = view.getPredicate() != null ? view.getPredicate() : evm.create(Predicate.class);
             pred.setType(request.predicate().type());

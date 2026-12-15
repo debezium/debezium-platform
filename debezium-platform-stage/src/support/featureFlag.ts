@@ -6,7 +6,9 @@ export type FeatureFlagConfig = {
 };
 
 export const featureConfig = {
-  Vault: { enabled: false, mode: "comingSoon" },
+  // The pages exist. Whether the platform resolves credentials from a secret store is a
+  // setting of the deployment, read at run time from the conductor (useVaultSettings).
+  Vault: { enabled: true, mode: "hidden" },
   Connection: { enabled: true, mode: "hidden" },
   Transforms: { enabled: true, mode: "hidden" },
   Alerts: { enabled: true, mode: "hidden" },

@@ -61,6 +61,7 @@ import io.debezium.platform.config.SecurityConfigGroup;
 import io.debezium.platform.config.SnapshotMonitoringConfigGroup;
 import io.debezium.platform.data.model.ConnectionEntity;
 import io.debezium.platform.domain.InternalCredentialService;
+import io.debezium.platform.domain.VaultService;
 import io.debezium.platform.domain.views.Transform;
 import io.debezium.platform.domain.views.flat.PipelineFlat;
 import io.debezium.platform.environment.operator.configuration.TableNameResolver;
@@ -114,19 +115,22 @@ public class PipelineMapper {
     final SnapshotMonitoringConfigGroup snapshotMonitoringConfigGroup;
     final SecurityConfigGroup securityConfigGroup;
     final InternalCredentialService internalCredentialService;
+    final VaultService vaultService;
 
     public PipelineMapper(PipelineConfigGroup pipelineConfigGroup,
                           TableNameResolver tableNameResolver,
                           Metrics metrics,
                           SnapshotMonitoringConfigGroup snapshotMonitoringConfigGroup,
                           SecurityConfigGroup securityConfigGroup,
-                          InternalCredentialService internalCredentialService) {
+                          InternalCredentialService internalCredentialService,
+                          VaultService vaultService) {
         this.pipelineConfigGroup = pipelineConfigGroup;
         this.tableNameResolver = tableNameResolver;
         this.metrics = metrics;
         this.snapshotMonitoringConfigGroup = snapshotMonitoringConfigGroup;
         this.securityConfigGroup = securityConfigGroup;
         this.internalCredentialService = internalCredentialService;
+        this.vaultService = vaultService;
     }
 
     public DebeziumServer map(PipelineFlat pipeline) {
@@ -160,6 +164,15 @@ public class PipelineMapper {
 
         // Only set image if configured, otherwise let operator's ServerImageProvider determine it
         pipelineConfigGroup.server().image().ifPresent(specBuilder::withImage);
+
+        // debezium/dbz#2596: a pipeline whose configuration holds vault references says which
+        // vaults and how to log in to the secret store; the operator gives its pod the token and
+        // the settings. One without a reference is unchanged. The offset store and the schema
+        // history are part of it: their settings are copied into every resource.
+        PipelineVaults.of(pipelineConfigGroup.vault(), pipeline,
+                List.of(pipelineConfigGroup.offset().storage().config(), pipelineConfigGroup.schema().config()),
+                vaultService::findRegistered)
+                .ifPresent(specBuilder::withVault);
 
         return new DebeziumServerBuilder()
                 .withMetadata(new ObjectMetaBuilder()

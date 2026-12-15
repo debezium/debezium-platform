@@ -38,6 +38,7 @@ import {
 } from "@utils/Datatype";
 import SchemaReviewValue from "./SchemaReviewValue";
 import TableExplorerNotice from "./TableExplorerNotice";
+import { credentialsNotReadReason } from "@utils/vaultReference";
 import TableViewComponent from "./TableViewComponent";
 import "./CreateSchemaForm.css";
 import "./SchemaReviewView.css";
@@ -291,6 +292,7 @@ const SchemaReviewView: React.FC<SchemaReviewViewProps> = ({
       return (
         <TableExplorerNotice
           reason="unavailable"
+          detail={credentialsNotReadReason(collectionsQueryError)}
           onRetry={() => {
             void refetchCollections();
           }}
