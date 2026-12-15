@@ -677,5 +677,91 @@
         }
       }
     }
+  },
+  {
+    "type": "SNS",
+    "schema": {
+      "title": "Amazon SNS connection properties",
+      "description": "Amazon SNS connection properties",
+      "type": "object",
+      "required": [
+        "region"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {
+        "region": {
+          "type": "string",
+          "title": "AWS region of the SNS topic"
+        },
+        "topic.arn": {
+          "type": "string",
+          "title": "Default SNS topic ARN to publish to (required unless topic.arn.prefix is set)"
+        },
+        "topic.arn.prefix": {
+          "type": "string",
+          "title": "Prefix prepended to the destination name to build the topic ARN (required unless topic.arn is set)"
+        },
+        "endpoint": {
+          "type": "string",
+          "title": "Optional SNS endpoint override, for example for LocalStack"
+        },
+        "credentials.profile": {
+          "type": "string",
+          "title": "Optional AWS credentials profile name"
+        }
+      }
+    }
+  },
+  {
+    "type": "FLUSS",
+    "schema": {
+      "title": "Apache Fluss connection properties",
+      "description": "Apache Fluss connection properties",
+      "type": "object",
+      "required": [
+        "bootstrap.servers",
+        "default.database"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {
+        "bootstrap.servers": {
+          "type": "string",
+          "title": "Comma-separated list of Fluss coordinator server addresses (host:port)"
+        },
+        "default.database": {
+          "type": "string",
+          "title": "Default Fluss database used to resolve table paths"
+        }
+      }
+    }
+  },
+  {
+    "type": "INSTRUCTLAB",
+    "schema": {
+      "title": "InstructLab connection properties",
+      "description": "InstructLab connection properties",
+      "type": "object",
+      "required": [
+        "taxonomy.base.path",
+        "taxonomies"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      },
+      "properties": {
+        "taxonomy.base.path": {
+          "type": "string",
+          "title": "Base path of the InstructLab taxonomy directory"
+        },
+        "taxonomies": {
+          "type": "string",
+          "title": "Comma-separated list of taxonomy names; each needs taxonomy.<name>.question, taxonomy.<name>.answer and taxonomy.<name>.domain properties"
+        }
+      }
+    }
   }
 ]

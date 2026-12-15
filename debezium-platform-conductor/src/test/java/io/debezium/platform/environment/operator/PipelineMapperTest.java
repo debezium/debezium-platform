@@ -143,7 +143,7 @@ public class PipelineMapperTest {
     @ParameterizedTest
     @EnumSource(value = ConnectionEntity.Type.class, names = { "FLUSS", "INSTRUCTLAB", "SNS" })
     @FixFor("debezium/dbz#2106")
-    public void testMapper_ShouldMapSinkConnectionWithoutPrefix(ConnectionEntity.Type type) {
+    public void testMapperShouldMapSinkConnectionWithoutPrefix(ConnectionEntity.Type type) {
         var pipeline = mockPipelineWithSource(ConnectionEntity.Type.POSTGRESQL, Map.of(DATABASE, "customers"));
         var sinkConnection = mock(Connection.class);
         when(sinkConnection.getType()).thenReturn(type);
