@@ -31,12 +31,22 @@ describe("permissions", () => {
 describe("route permissions", () => {
   it("requires the section read permission, and catalog:read on catalog routes", () => {
     expect(permissionsForPath("/source")).toEqual(["source:read"]);
-    expect(permissionsForPath("/source/catalog")).toEqual(["source:read", "catalog:read"]);
     expect(permissionsForPath("/source/12")).toEqual(["source:read"]);
-    expect(permissionsForPath("/pipeline/pipeline_designer/create_pipeline")).toEqual(["pipeline:read"]);
     expect(permissionsForPath("/pipeline/4/logs")).toEqual(["pipeline:read"]);
-    expect(permissionsForPath("/alerts/rules/create_rule")).toEqual(["alert:read"]);
     expect(permissionsForPath("/does-not-exist")).toEqual([]);
+  });
+
+  it("requires write permission on creation flows so a direct URL cannot bypass a disabled button", () => {
+    expect(permissionsForPath("/source/catalog")).toEqual(["source:read", "source:write", "catalog:read"]);
+    expect(permissionsForPath("/destination/catalog")).toEqual(["destination:read", "destination:write", "catalog:read"]);
+    expect(permissionsForPath("/connections/catalog")).toEqual(["connection:read", "connection:write", "catalog:read"]);
+    expect(permissionsForPath("/source/create_source")).toEqual(["source:read", "source:write"]);
+    expect(permissionsForPath("/destination/create_destination/5")).toEqual(["destination:read", "destination:write"]);
+    expect(permissionsForPath("/connections/create_connection")).toEqual(["connection:read", "connection:write"]);
+    expect(permissionsForPath("/transform/create_transform")).toEqual(["transform:read", "transform:write"]);
+    expect(permissionsForPath("/pipeline/pipeline_designer")).toEqual(["pipeline:read", "pipeline:write"]);
+    expect(permissionsForPath("/pipeline/pipeline_designer/create_pipeline")).toEqual(["pipeline:read", "pipeline:write"]);
+    expect(permissionsForPath("/alerts/rules/create_rule")).toEqual(["alert:read", "alert:write"]);
   });
 });
 

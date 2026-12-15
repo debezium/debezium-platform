@@ -51,6 +51,12 @@ describe("AppRoutes", () => {
     }
   });
 
+  it("shows not found when a resource id is not numeric", () => {
+    render(<AppRoutes />, { initialEntries: ["/source/catalogs"] });
+
+    expect(screen.getByText(/404: Page Not Found/i)).toBeInTheDocument();
+  });
+
   it.skipIf(getComingSoonFlags().length === 0)(
     "still renders the coming-soon overlay when hideDisabledFeaturesFromNav is true",
     () => {

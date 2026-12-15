@@ -348,7 +348,8 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"monitoring"}
                 title={monitoringTabTitle}
                 tabContentId={`tabContent${"monitoring"}`}
-                isDisabled={pipeline?.status === "FAILED" || !canMonitor}
+                isDisabled={pipeline?.status === "FAILED" && canMonitor}
+                isAriaDisabled={!canMonitor}
                 tooltip={permissionTip("monitoring:read", canMonitor)}
               />
             )}
@@ -357,7 +358,7 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"logs"}
                 title={logsTabTitle}
                 tabContentId={`tabContent${"logs"}`}
-                isDisabled={!canLogs}
+                isAriaDisabled={!canLogs}
                 tooltip={permissionTip("pipeline:logs", canLogs)}
               />
             )}
@@ -366,7 +367,7 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"snapshots"}
                 title={snapshotsTabTitle}
                 tabContentId={`tabContent${"snapshots"}`}
-                isDisabled={!canMonitor}
+                isAriaDisabled={!canMonitor}
                 tooltip={permissionTip("monitoring:read", canMonitor)}
               />
             )}
@@ -375,7 +376,8 @@ const PipelineDetails: React.FunctionComponent = () => {
                 eventKey={"action"}
                 title={actionTabTitle}
                 tabContentId={`tabContent${"action"}`}
-                isDisabled={pipeline?.status === "FAILED" || !canOperate}
+                isDisabled={pipeline?.status === "FAILED" && canOperate}
+                isAriaDisabled={!canOperate}
                 tooltip={permissionTip("pipeline:operate", canOperate)}
               />
             )}
@@ -383,7 +385,7 @@ const PipelineDetails: React.FunctionComponent = () => {
               eventKey={"edit"}
               title={editTabTitle}
               tabContentId={`tabContent${"edit"}`}
-              isDisabled={!canWrite}
+              isAriaDisabled={!canWrite}
               tooltip={permissionTip("pipeline:write", canWrite)}
             />
 

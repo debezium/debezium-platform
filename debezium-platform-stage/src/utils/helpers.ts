@@ -24,6 +24,10 @@ export const isEmpty = (obj: any) => {
   return Object.keys(obj).length === 0;
 };
 
+/** Resource ids in the URL are numeric. Any other value is an unknown page. */
+export const isNumericId = (id: string | undefined): boolean =>
+  id != null && /^\d+$/.test(id);
+
 export const openDBZIssues = () => {
   const newWindow = window.open("https://github.com/debezium/dbz/issues", '_blank');
   if (newWindow) {

@@ -10,10 +10,31 @@ const READ_PERMISSION: Record<string, string> = {
   vaults: "vault:read",
 };
 
-/** Read permission for a route, plus `catalog:read` for descriptor catalogs. */
+const WRITE_PERMISSION: Record<string, string> = {
+  pipeline: "pipeline:write",
+  source: "source:write",
+  transform: "transform:write",
+  destination: "destination:write",
+  connections: "connection:write",
+  alerts: "alert:write",
+  vaults: "vault:write",
+};
+
+/** Routes that only exist to create something: catalogs, create_* pages and the pipeline designer. */
+const CREATION_ROUTE = /\/(catalog|create_[^/]+|pipeline_designer)(\/|$)/;
+
+/**
+ * Read permission for a route. Creation flows also need the section's write
+ * permission, so a read-only user cannot reach them through a direct URL, and
+ * descriptor catalogs additionally need `catalog:read`.
+ */
 export const permissionsForRoute = (route: IAppRoute): string[] => {
   const read = READ_PERMISSION[route.navSection];
   const permissions = read ? [read] : [];
+  const write = WRITE_PERMISSION[route.navSection];
+  if (write && CREATION_ROUTE.test(route.path)) {
+    permissions.push(write);
+  }
   if (route.path.endsWith("/catalog")) {
     permissions.push("catalog:read");
   }

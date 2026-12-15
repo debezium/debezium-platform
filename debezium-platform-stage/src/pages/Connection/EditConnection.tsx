@@ -31,6 +31,8 @@ import { useTranslation } from "react-i18next";
 import { PageHeader } from "@patternfly/react-component-groups";
 import { connectionsPath, connectionPath, connectionSchemasPath, connectionValidatePath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
+import { NotFound } from "../NotFound/NotFound";
+import { isNumericId } from "../../utils/helpers";
 
 const EMPTY_DISPLAY = "—";
 
@@ -90,9 +92,9 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
     const [keyCount, setKeyCount] = React.useState<number>(1);
 
     const [searchParams] = useSearchParams();
-    const initialState = searchParams.get("state") as "view" | "edit" | null;
+    const initialState = searchParams.get("state");
 
-    const [viewMode, setViewMode] = useState<boolean>(initialState === "view");
+    const [viewMode, setViewMode] = useState<boolean>(initialState !== "edit");
 
     const setConfigPropertiesFromApi = (configProp: ConnectionAdditionalConfig | Record<string, unknown>) => {
         const entries = Object.entries(configProp);
@@ -136,6 +138,9 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
     );
 
     useEffect(() => {
+        if (!isNumericId(connectionId)) {
+            return;
+        }
         const fetchConnections = async () => {
 
             try {
@@ -385,6 +390,9 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
         }
         void handleEditConnection(payload);
     };
+    if (!isNumericId(connectionId)) {
+        return <NotFound />;
+    }
     return (
         <>
             {viewMode ? (

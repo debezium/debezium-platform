@@ -20,5 +20,5 @@ export function resolveSourcePageViewMode(
   if (queryState === "view") return true;
   if (queryState === "edit") return false;
 
-  return false;
+  return true;
 }

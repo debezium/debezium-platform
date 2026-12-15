@@ -29,6 +29,8 @@ import EditConfirmationModel from "../components/EditConfirmationModel";
 import { resolveDestinationPageViewMode } from "./destinationPageNavigation";
 import { catalogDescriptorPath, destinationsPath, destinationPath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
+import { NotFound } from "../NotFound/NotFound";
+import { isNumericId } from "../../utils/helpers";
 
 const EditDestination: React.FunctionComponent = () => {
   const { t } = useTranslation();
@@ -76,7 +78,7 @@ const EditDestination: React.FunctionComponent = () => {
 
     queryFn: () => fetchData<Destination>(destinationPath(routeDestinationId)),
 
-    enabled: !!routeDestinationId
+    enabled: isNumericId(routeDestinationId)
   });
 
   const connectorType = destination?.type;
@@ -234,6 +236,10 @@ const EditDestination: React.FunctionComponent = () => {
       </PageSection>
     );
   };
+
+  if (!isNumericId(routeDestinationId)) {
+    return <NotFound />;
+  }
 
   return (
     <>

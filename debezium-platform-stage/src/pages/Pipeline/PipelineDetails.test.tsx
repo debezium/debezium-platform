@@ -1,9 +1,11 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { Route, Routes } from "react-router-dom";
 import { PipelineDetails } from "./PipelineDetails";
 import { render } from "../../__test__/unit/test-utils";
 import { fetchData } from "../../apis/apis";
+import { IdentityProvider, type Identity } from "../../auth/identity";
 
 const { mockNavigate, mockPipeline } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
@@ -181,6 +183,48 @@ describe("PipelineDetails feature gating", () => {
     expect(screen.getByText("Monitoring content")).toBeInTheDocument();
     expect(screen.getByText("Actions")).toBeInTheDocument();
     expect(screen.getByText("Logs")).toBeInTheDocument();
+  });
+
+  it("explains a missing permission on a hoverable disabled tab", async () => {
+    const user = userEvent.setup();
+    const viewer: Identity = {
+      iamEnabled: true,
+      status: "ready",
+      displayName: "Viewer",
+      roles: ["dmp-viewer"],
+      permissions: ["pipeline:read", "monitoring:read"],
+    };
+    vi.mocked(isPipelineTabEnabled).mockReturnValue(true);
+    vi.mocked(getEnabledPipelineTabs).mockReturnValue([
+      "overview",
+      "action",
+      "monitoring",
+      "logs",
+      "snapshots",
+      "edit",
+    ]);
+
+    render(
+      <IdentityProvider value={viewer}>
+        <Routes>
+          <Route
+            path="/pipeline/:pipelineId/:detailsTab"
+            element={<PipelineDetails />}
+          />
+        </Routes>
+      </IdentityProvider>,
+      { initialEntries: ["/pipeline/123/overview"] }
+    );
+
+    const logs = await screen.findByRole("tab", { name: "Logs" });
+    expect(logs).toHaveAttribute("aria-disabled", "true");
+    expect(logs).not.toBeDisabled();
+
+    const monitoring = screen.getByRole("tab", { name: "Monitoring" });
+    expect(monitoring).not.toHaveAttribute("aria-disabled", "true");
+
+    await user.hover(logs);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("pipeline:logs");
   });
 });
 
