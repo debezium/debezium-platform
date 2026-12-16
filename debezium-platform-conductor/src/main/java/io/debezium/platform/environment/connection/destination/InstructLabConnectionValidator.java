@@ -21,7 +21,8 @@ import io.debezium.util.Strings;
  * <p>
  * Validates the connection configuration only: required properties must be present, including
  * the {@code question}, {@code answer} and {@code domain} mappings of every listed taxonomy.
- * The taxonomy directory is not accessed.
+ * The taxonomy directory is not accessed: the sink writes to the local filesystem of the pipeline
+ * pod, which the conductor cannot reach, so there is nothing to connect to from here.
  * </p>
  */
 @Named("INSTRUCTLAB")

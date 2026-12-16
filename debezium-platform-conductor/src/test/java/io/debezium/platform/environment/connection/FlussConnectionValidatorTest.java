@@ -18,12 +18,13 @@ import io.debezium.platform.data.model.ConnectionEntity;
 import io.debezium.platform.environment.connection.destination.FlussConnectionValidator;
 
 /**
- * Unit tests for {@link FlussConnectionValidator}. The validator only checks the configuration, so no
- * external service is required.
+ * Unit tests for {@link FlussConnectionValidator}. They cover the configuration checks and the
+ * unreachable-cluster failure; the success path against a real cluster is covered by
+ * {@code FlussConnectionValidatorIT}.
  */
 class FlussConnectionValidatorTest {
 
-    private final FlussConnectionValidator validator = new FlussConnectionValidator();
+    private final FlussConnectionValidator validator = new FlussConnectionValidator(2);
 
     private ConnectionValidationResult validate(Map<String, Object> config) {
         return validator.validate(new TestConnectionView(ConnectionEntity.Type.FLUSS, config));
@@ -52,8 +53,11 @@ class FlussConnectionValidatorTest {
 
     @Test
     @FixFor("debezium/dbz#2106")
-    void shouldSucceedWithValidConfig() {
-        assertThat(validate(VALID).valid()).isTrue();
+    void shouldFailWhenClusterIsUnreachable() {
+        ConnectionValidationResult result = validate(with(VALID, "bootstrap.servers", "localhost:1"));
+
+        assertThat(result.valid()).isFalse();
+        assertThat(result.message()).startsWith("Fluss connection error");
     }
 
     private static final Map<String, Object> VALID = Map.of("bootstrap.servers", "localhost:9123", "default.database", "inventory");

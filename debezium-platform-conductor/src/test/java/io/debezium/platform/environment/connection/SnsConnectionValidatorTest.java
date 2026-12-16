@@ -18,12 +18,13 @@ import io.debezium.platform.data.model.ConnectionEntity;
 import io.debezium.platform.environment.connection.destination.SnsConnectionValidator;
 
 /**
- * Unit tests for {@link SnsConnectionValidator}. The validator only checks the configuration, so no
- * external service is required.
+ * Unit tests for {@link SnsConnectionValidator}. They cover the configuration checks and the
+ * unreachable-endpoint failure; the success path against SNS is covered by
+ * {@code SnsConnectionValidatorIT}.
  */
 class SnsConnectionValidatorTest {
 
-    private final SnsConnectionValidator validator = new SnsConnectionValidator();
+    private final SnsConnectionValidator validator = new SnsConnectionValidator(2);
 
     private ConnectionValidationResult validate(Map<String, Object> config) {
         return validator.validate(new TestConnectionView(ConnectionEntity.Type.SNS, config));
@@ -52,8 +53,31 @@ class SnsConnectionValidatorTest {
 
     @Test
     @FixFor("debezium/dbz#2106")
-    void shouldSucceedWithValidConfig() {
-        assertThat(validate(VALID).valid()).isTrue();
+    void shouldFailWhenEndpointIsUnreachable() {
+        // Static credentials keep the default provider chain from probing the instance metadata service
+        String accessKey = System.getProperty("aws.accessKeyId");
+        String secretKey = System.getProperty("aws.secretAccessKey");
+        System.setProperty("aws.accessKeyId", "test");
+        System.setProperty("aws.secretAccessKey", "test");
+        try {
+            ConnectionValidationResult result = validate(with(VALID, "endpoint", "http://localhost:1"));
+
+            assertThat(result.valid()).isFalse();
+            assertThat(result.message()).startsWith("SNS connection error");
+        }
+        finally {
+            restore("aws.accessKeyId", accessKey);
+            restore("aws.secretAccessKey", secretKey);
+        }
+    }
+
+    private static void restore(String key, String value) {
+        if (value == null) {
+            System.clearProperty(key);
+        }
+        else {
+            System.setProperty(key, value);
+        }
     }
 
     private static final Map<String, Object> VALID = Map.of("region", "eu-west-1", "topic.arn", "arn:aws:sns:eu-west-1:123456789012:orders");
@@ -101,14 +125,5 @@ class SnsConnectionValidatorTest {
 
         assertThat(result.valid()).isFalse();
         assertThat(result.message()).contains("must start with");
-    }
-
-    @Test
-    @FixFor("debezium/dbz#2106")
-    void shouldSucceedWithTopicArnPrefixOnly() {
-        Map<String, Object> config = without(VALID, "topic.arn");
-        config.put("topic.arn.prefix", "arn:aws:sns:eu-west-1:123456789012:");
-
-        assertThat(validate(config).valid()).isTrue();
     }
 }
