@@ -15,6 +15,7 @@ import { PageHeader } from "@patternfly/react-component-groups";
 import { PencilAltIcon, RhUiNotificationIcon, RhUiTaskIcon } from "@patternfly/react-icons";
 import * as React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { FeatureGate } from "@components/FeatureGate";
 import { useNotification } from "../../appLayout/AppNotificationContext";
@@ -38,6 +39,7 @@ import { isNumericId } from "../../utils/helpers";
 const EDIT_FORM_ID = "edit-alert-rule-form";
 
 const EditAlertRule: React.FunctionComponent = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { addNotification } = useNotification();
@@ -106,7 +108,7 @@ const EditAlertRule: React.FunctionComponent = () => {
     return (
       <FeatureGate flag="Alerts">
         <PageSection isFilled>
-          <Alert variant="danger" isInline title="Failed to load alert rule">
+          <Alert variant="danger" isInline title={t("alert:rule.loadError")}>
             {requestErrorMessage(rulesLoadError)}
           </Alert>
         </PageSection>

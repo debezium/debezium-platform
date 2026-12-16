@@ -144,10 +144,14 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
         if (!isNumericId(connectionId)) {
             return;
         }
+        let cancelled = false;
         const fetchConnections = async () => {
 
             try {
                 const data = await fetchData<Connection>(connectionPath(connectionId));
+                if (cancelled) {
+                    return;
+                }
                 setConnectionMissing(false);
                 setConnectionError(null);
                 setConnection(data);
@@ -189,6 +193,9 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                     setConfigPropertiesFromApi(data?.config as ConnectionAdditionalConfig ?? {});
                 }
             } catch (error) {
+                if (cancelled) {
+                    return;
+                }
                 setConnection(undefined);
                 if (isNotFoundError(error)) {
                     setConnectionMissing(true);
@@ -200,7 +207,10 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
             }
         };
 
-        fetchConnections();
+        void fetchConnections();
+        return () => {
+            cancelled = true;
+        };
     }, [connectionId, schemas, reset]);
 
     useEffect(() => {

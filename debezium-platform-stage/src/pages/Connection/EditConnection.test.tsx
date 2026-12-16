@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useQuery } from "@tanstack/react-query";
 import { createPost, editPut, fetchData } from "src/apis";
@@ -255,5 +255,85 @@ describe("EditConnection description field", () => {
       expect(screen.getByText("Primary OLTP database")).toBeInTheDocument(),
     );
     expect(input("connection-description")).toBeNull();
+  });
+});
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+describe("EditConnection load race", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hoisted.search = "state=edit";
+    vi.mocked(useQuery).mockReturnValue({
+      data: [],
+      error: null,
+      isLoading: false,
+    } as any);
+  });
+
+  const holdConnectionLoads = (schemas: unknown) => {
+    const first = deferred<typeof CONNECTION>();
+    const second = deferred<typeof CONNECTION>();
+    let connectionGets = 0;
+    vi.mocked(fetchData).mockImplementation((async (url: string) => {
+      if (String(url).endsWith("/api/connections/schemas")) {
+        return schemas;
+      }
+      connectionGets += 1;
+      return connectionGets === 1 ? first.promise : second.promise;
+    }) as any);
+    return {
+      first,
+      second,
+      connectionGets: () => connectionGets,
+    };
+  };
+
+  it("keeps a newer successful load when an earlier request fails", async () => {
+    const loads = holdConnectionLoads(MATCHING_SCHEMA);
+    render(<EditConnection />);
+
+    await waitFor(() => expect(loads.connectionGets()).toBe(2));
+    await act(async () => {
+      loads.second.resolve(CONNECTION);
+    });
+
+    await waitFor(() =>
+      expect(input("connection-name")).toHaveValue("orders-db"),
+    );
+
+    await act(async () => {
+      loads.first.reject(new Error("obsolete failure"));
+    });
+
+    expect(input("connection-name")).toHaveValue("orders-db");
+    expect(screen.queryByText("obsolete failure")).not.toBeInTheDocument();
+  });
+
+  it("still shows an error when the current request fails", async () => {
+    const loads = holdConnectionLoads(MATCHING_SCHEMA);
+    render(<EditConnection />);
+
+    await waitFor(() => expect(loads.connectionGets()).toBe(2));
+    await act(async () => {
+      loads.second.reject(new Error("current failure"));
+    });
+
+    expect(await screen.findByText("current failure")).toBeInTheDocument();
+
+    await act(async () => {
+      loads.first.resolve({ ...CONNECTION, name: "stale-name" });
+    });
+
+    expect(screen.getByText("current failure")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("stale-name")).not.toBeInTheDocument();
   });
 });

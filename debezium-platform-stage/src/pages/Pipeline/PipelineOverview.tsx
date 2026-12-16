@@ -36,6 +36,7 @@ import { ReactFlowProvider } from "@xyflow/react";
 import { DownloadIcon, PencilAltIcon } from "@patternfly/react-icons";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { destinationPageNavState } from "@destinationPage/destinationPageNavigation";
 import { sourcePageNavState } from "@sourcePage/sourcePageNavigation";
 import { useNotification } from "@appContext/AppNotificationContext";
 import {
@@ -472,9 +473,9 @@ const PipelineOverview: FC<PipelineOverviewProp> = ({
                   variant="link"
                   icon={<PencilAltIcon />}
                   onClick={() =>
-                    navigateTo(
-                      `/destination/${destination?.id}`
-                    )
+                    navigate(`/destination/${destination?.id}?state=edit`, {
+                      state: destinationPageNavState.edit,
+                    })
                   }
                 >
                   {t("edit")}
