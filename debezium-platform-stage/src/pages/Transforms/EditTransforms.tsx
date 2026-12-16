@@ -38,6 +38,8 @@ import { resolveTransformPageViewMode, transformPageNavState } from "./transform
 import { transformsPath, transformPath, pipelinesPath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
 import { NotFound } from "../NotFound/NotFound";
+import { ResourceMissing } from "../../components/ResourceMissing";
+import { isNotFoundError } from "../../apis/client";
 import { isNumericId } from "../../utils/helpers";
 
 export interface IEditTransformsProps {
@@ -274,6 +276,10 @@ const EditTransforms: React.FunctionComponent<IEditTransformsProps> = ({
 
   if (!isNumericId(transformId)) {
     return <NotFound />;
+  }
+
+  if (isNotFoundError(fetchError)) {
+    return <ResourceMissing resource="transform" resourceId={transformId || ""} />;
   }
 
   return (

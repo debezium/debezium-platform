@@ -174,6 +174,7 @@ describe("signed-in session", () => {
     );
 
     expect(await screen.findByText("Could not load your access")).toBeInTheDocument();
+    expect(document.querySelector(".pf-v6-c-background-image")).toBeInTheDocument();
     expect(screen.queryByText("No access assigned")).not.toBeInTheDocument();
     expect(screen.queryByText("pipeline list")).not.toBeInTheDocument();
   });

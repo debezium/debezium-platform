@@ -52,6 +52,7 @@ describe("session screens", () => {
 
     expect(screen.getByText("No access assigned")).toBeInTheDocument();
     expect(screen.getByText(/alice.martin@example.com/)).toBeInTheDocument();
+    expect(document.querySelector(".pf-v6-c-background-image")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(identity.signOut).toHaveBeenCalledTimes(1);
   });
@@ -65,6 +66,7 @@ describe("session screens", () => {
     );
 
     expect(screen.getByText(/source:read/)).toBeInTheDocument();
+    expect(document.querySelector(".pf-v6-c-background-image")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Go to home" }));
     expect(mockNavigate).toHaveBeenCalledWith("/");
   });

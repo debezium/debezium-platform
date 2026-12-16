@@ -70,6 +70,25 @@
     }
   },
   "notFound": "404 Pagina non trovata",
+  "pageNotFound": {
+    "title": "404: Pagina non trovata",
+    "body": "Non abbiamo trovato una pagina corrispondente all'indirizzo a cui sei arrivato.",
+    "hint": "Fai clic sul pulsante qui sotto per tornare al percorso, fai clic su 'Torna alla home page' per andare alla home page oppure su un'altra pagina dal pulsante di azione secondaria.",
+    "home": "Torna alla home page"
+  },
+  "missingResource": {
+    "title": "{{resource}} non trovato",
+    "body": "Non esiste alcun {{resource}} con questo id: {{resourceId}}. Potrebbe essere stato eliminato.",
+    "home": "Torna alla home page",
+    "names": {
+      "source": "Sorgente",
+      "destination": "Destinazione",
+      "transform": "Trasformazione",
+      "connection": "Connessione",
+      "pipeline": "Pipeline",
+      "alertRule": "Regola di avviso"
+    }
+  },
   "formEditor": "Editor modulo",
   "goTo": "Vai a {{val}}",
   "glassMode": "Modalità vetro",

@@ -4,7 +4,7 @@ import * as React from "react";
 import _, { } from "lodash";
 import { Controller, useForm } from "react-hook-form";
 import { useParams, useSearchParams } from "react-router-dom";
-import { Connection, ConnectionAdditionalConfig, ConnectionPayload, ConnectionsSchema, ConnectionValidationResult, fetchData, mutationErrorMessage, requestErrorMessage, useCreateResource, useUpdateResource } from "src/apis";
+import { Connection, ConnectionAdditionalConfig, ConnectionPayload, ConnectionsSchema, ConnectionValidationResult, fetchData, isNotFoundError, mutationErrorMessage, requestErrorMessage, useCreateResource, useUpdateResource } from "src/apis";
 import { useQuery } from "@tanstack/react-query";
 import style from "../../styles/createConnector.module.css"
 import ConnectorImage from "@components/ComponentImage";
@@ -32,6 +32,7 @@ import { PageHeader } from "@patternfly/react-component-groups";
 import { connectionsPath, connectionPath, connectionSchemasPath, connectionValidatePath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
 import { NotFound } from "../NotFound/NotFound";
+import { ResourceMissing } from "../../components/ResourceMissing";
 import { isNumericId } from "../../utils/helpers";
 
 const EMPTY_DISPLAY = "—";
@@ -79,6 +80,8 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
 
     const { connectionId } = useParams<{ connectionId: string }>();
     const [isLoading, setIsLoading] = useState(false);
+    const [connectionMissing, setConnectionMissing] = useState(false);
+    const [connectionError, setConnectionError] = useState<string | null>(null);
     const [connection, setConnection] = useState<Connection>();
     const [schemas, setSchemas] = useState<ConnectionsSchema[]>([]);
     const [connectionValidated, setConnectionValidated] = useState<boolean>(false);
@@ -145,6 +148,8 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
 
             try {
                 const data = await fetchData<Connection>(connectionPath(connectionId));
+                setConnectionMissing(false);
+                setConnectionError(null);
                 setConnection(data);
                 const selectedSchema = schemas.find(schema => schema.type === data?.type);
                 setSelectedSchema(selectedSchema);
@@ -184,7 +189,14 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                     setConfigPropertiesFromApi(data?.config as ConnectionAdditionalConfig ?? {});
                 }
             } catch (error) {
-                console.log("Error fetching connection:", requestErrorMessage(error));
+                setConnection(undefined);
+                if (isNotFoundError(error)) {
+                    setConnectionMissing(true);
+                    setConnectionError(null);
+                } else {
+                    setConnectionMissing(false);
+                    setConnectionError(requestErrorMessage(error));
+                }
             }
         };
 
@@ -393,6 +405,9 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
     if (!isNumericId(connectionId)) {
         return <NotFound />;
     }
+    if (connectionMissing) {
+        return <ResourceMissing resource="connection"  resourceId={connectionId || ""}/>;
+    }
     return (
         <>
             {viewMode ? (
@@ -421,6 +436,13 @@ const EditConnection: React.FunctionComponent<IEditConnectionProps> = () => {
                 />
             )}
 
+            {connectionError && (
+                <PageSection>
+                    <Alert variant="danger" isInline title={t("connection:edit.title")}>
+                        {connectionError}
+                    </Alert>
+                </PageSection>
+            )}
             <PageSection
                 isWidthLimited
                 isCenterAligned

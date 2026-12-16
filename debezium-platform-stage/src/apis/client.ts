@@ -93,6 +93,10 @@ export class ApiRequestError extends Error {
 export const isApiRequestError = (error: unknown): error is ApiRequestError =>
   error instanceof ApiRequestError;
 
+/** The route exists, but this id is not a record. Other failures stay errors. */
+export const isNotFoundError = (error: unknown): boolean =>
+  isApiRequestError(error) && error.status === 404;
+
 export const requestErrorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 

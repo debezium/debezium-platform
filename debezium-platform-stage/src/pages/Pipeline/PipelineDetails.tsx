@@ -19,7 +19,7 @@ import {
 import { useNavigate, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { fetchData } from "../../apis/apis";
-import { requestErrorMessage } from "../../apis/client";
+import { isNotFoundError, requestErrorMessage } from "../../apis/client";
 import { mutationErrorMessage, useUpdateResource } from "src/apis";
 import { Pipeline, PipelineStatus, Transform } from "../../apis/types";
 
@@ -50,6 +50,9 @@ import { PermissionDenied } from "../../auth/SessionScreens";
 import { useHasPermission } from "../../auth/PermissionButton";
 import { InfoAltIcon, RhUiPathIcon, RhUiPauseCircleIcon, RhUiRunningIcon } from "@patternfly/react-icons";
 import ApiError from "../../components/ApiError";
+import { ResourceMissing } from "../../components/ResourceMissing";
+import { NotFound } from "../NotFound/NotFound";
+import { isNumericId } from "../../utils/helpers";
 import { pipelinePath } from "../../apis/endpoints";
 
 const PIPELINE_STATUS_CONFIG: Record<PipelineStatus, { color: LabelColor; labelKey: string; tooltipKey: string }> = {
@@ -91,6 +94,7 @@ const PipelineDetails: React.FunctionComponent = () => {
   const [isFetchLoading, setIsFetchLoading] = useState<boolean>(true);
   const [isRestarting, setIsRestarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [fetchedPipelineId, setFetchedPipelineId] = useState(pipelineId);
   const [syncedDetailsTab, setSyncedDetailsTab] = useState(detailsTab);
 
@@ -106,6 +110,7 @@ const PipelineDetails: React.FunctionComponent = () => {
     setIsFetchLoading(true);
     setPipeline(undefined);
     setError(null);
+    setMissing(false);
   }
 
   useEffect(() => {
@@ -122,19 +127,29 @@ const PipelineDetails: React.FunctionComponent = () => {
     let cancelled = false;
 
     const loadPipeline = async () => {
+      if (!isNumericId(pipelineId)) {
+        return;
+      }
       try {
         const pipelineData = await fetchData<Pipeline>(pipelinePath(pipelineId));
         if (cancelled) {
           return;
         }
         setError(null);
+        setMissing(false);
         setPipeline(pipelineData);
       } catch (error) {
         if (cancelled) {
           return;
         }
-        setError(requestErrorMessage(error));
         setPipeline(undefined);
+        if (isNotFoundError(error)) {
+          setMissing(true);
+          setError(null);
+        } else {
+          setMissing(false);
+          setError(requestErrorMessage(error));
+        }
       }
       setIsFetchLoading(false);
     };
@@ -253,6 +268,14 @@ const PipelineDetails: React.FunctionComponent = () => {
     () => <TabTitleText>{t("pipeline:tabs.edit")}</TabTitleText>,
     [t]
   );
+
+  if (!isNumericId(pipelineId)) {
+    return <NotFound />;
+  }
+
+  if (missing) {
+    return <ResourceMissing resource="pipeline" resourceId={pipelineId || ""} />;
+  }
 
   if (isFetchLoading) {
     return (

@@ -70,6 +70,25 @@
     }
   },
   "notFound": "404 Page Not Found",
+  "pageNotFound": {
+    "title": "404: Page Not Found",
+    "body": "We didn't find a page that matches the address you navigated to.",
+    "hint": "Please click on the button below to get back to the path, click on 'Return to homepage' button to get to the home page.",
+    "home": "Return to homepage"
+  },
+  "missingResource": {
+    "title": "{{resource}} not found",
+    "body": "There is no {{resource}} with this id: {{resourceId}}. It may have been deleted.",
+    "home": "Return to homepage",
+    "names": {
+      "source": "Source",
+      "destination": "Destination",
+      "transform": "Transform",
+      "connection": "Connection",
+      "pipeline": "Pipeline",
+      "alertRule": "Alert rule"
+    }
+  },
   "formEditor": "Form editor",
   "goTo": "Go to {{val}}",
   "glassMode": "Glass mode",

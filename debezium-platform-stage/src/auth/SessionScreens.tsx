@@ -1,4 +1,5 @@
 import {
+  BackgroundImage,
   Bullseye,
   Button,
   EmptyState,
@@ -8,6 +9,7 @@ import {
   PageSection,
   Spinner,
 } from "@patternfly/react-core";
+import pfBackground from "@patternfly/patternfly/assets/images/pf-background.svg";
 import { LockIcon } from "@patternfly/react-icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -27,33 +29,38 @@ const SessionState = ({
   body,
   primary,
   secondary,
+  backdrop = false,
 }: {
   title: string;
   body: string;
   primary?: { label: string; onClick: () => void };
   secondary?: { label: string; onClick: () => void };
+  backdrop?: boolean;
 }) => (
-  <PageSection isFilled>
-    <EmptyState headingLevel="h2" titleText={title} icon={LockIcon}>
-      <EmptyStateBody>{body}</EmptyStateBody>
-      {(primary || secondary) && (
-        <EmptyStateFooter>
-          {primary && (
-            <Button variant="primary" onClick={primary.onClick}>
-              {primary.label}
-            </Button>
-          )}
-          {secondary && (
-            <EmptyStateActions>
-              <Button variant="link" onClick={secondary.onClick}>
-                {secondary.label}
+  <>
+    {backdrop && <BackgroundImage src={pfBackground} />}
+    <PageSection isFilled>
+      <EmptyState headingLevel="h2" titleText={title} icon={LockIcon}>
+        <EmptyStateBody>{body}</EmptyStateBody>
+        {(primary || secondary) && (
+          <EmptyStateFooter>
+            {primary && (
+              <Button variant="primary" onClick={primary.onClick}>
+                {primary.label}
               </Button>
-            </EmptyStateActions>
-          )}
-        </EmptyStateFooter>
-      )}
-    </EmptyState>
-  </PageSection>
+            )}
+            {secondary && (
+              <EmptyStateActions>
+                <Button variant="link" onClick={secondary.onClick}>
+                  {secondary.label}
+                </Button>
+              </EmptyStateActions>
+            )}
+          </EmptyStateFooter>
+        )}
+      </EmptyState>
+    </PageSection>
+  </>
 );
 
 export const NoAccess = () => {
@@ -62,6 +69,7 @@ export const NoAccess = () => {
   const who = identity.email || identity.username || identity.displayName;
   return (
     <SessionState
+      backdrop
       title={t("auth.noAccessTitle")}
       body={`${t("auth.noAccessBody", { identity: who })} ${t("auth.noAccessHint")}`}
       primary={
@@ -105,6 +113,7 @@ export const SessionMessage = ({
   const { t } = useTranslation();
   return (
     <SessionState
+      backdrop
       title={title}
       body={body}
       primary={onRetry ? { label: t("tryAgain"), onClick: onRetry } : undefined}

@@ -2,21 +2,17 @@ import {
   ActionList,
   ActionListGroup,
   ActionListItem,
+  Alert,
   Bullseye,
   Button,
   Card,
   CardBody,
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateBody,
-  EmptyStateFooter,
-  EmptyStateVariant,
   Icon,
   PageSection,
   Spinner,
 } from "@patternfly/react-core";
 import { PageHeader } from "@patternfly/react-component-groups";
-import { ExclamationCircleIcon, PencilAltIcon, RhUiNotificationIcon, RhUiTaskIcon } from "@patternfly/react-icons";
+import { PencilAltIcon, RhUiNotificationIcon, RhUiTaskIcon } from "@patternfly/react-icons";
 import * as React from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -36,6 +32,7 @@ import { AlertRule, AlertRuleRequest, NotificationChannel } from "./alertsTypes"
 import AlertRuleForm from "./AlertRuleForm";
 import style from "../../styles/createConnector.module.css";
 import { NotFound } from "../NotFound/NotFound";
+import { ResourceMissing } from "../../components/ResourceMissing";
 import { isNumericId } from "../../utils/helpers";
 
 const EDIT_FORM_ID = "edit-alert-rule-form";
@@ -55,6 +52,7 @@ const EditAlertRule: React.FunctionComponent = () => {
     data: rules = [],
     isLoading: rulesLoading,
     isError: rulesError,
+    error: rulesLoadError,
   } = useResourceQuery<AlertRule[], Error>(ALERT_RULES_QUERY_KEY, fetchAlertRules);
   const { data: channels = [] } = useResourceQuery<NotificationChannel[], Error>(
     ALERT_CHANNELS_QUERY_KEY,
@@ -104,28 +102,22 @@ const EditAlertRule: React.FunctionComponent = () => {
     );
   }
 
-  if (rulesError || !Number.isFinite(ruleId) || !rule) {
+  if (rulesError) {
     return (
       <FeatureGate flag="Alerts">
         <PageSection isFilled>
-          <Bullseye>
-            <EmptyState
-              variant={EmptyStateVariant.lg}
-              titleText="Alert rule not found"
-              headingLevel="h4"
-              icon={ExclamationCircleIcon}
-            >
-              <EmptyStateBody>This rule may have been deleted. Return to the rules list and try again.</EmptyStateBody>
-              <EmptyStateFooter>
-                <EmptyStateActions>
-                  <Button variant="primary" onClick={() => navigate("/alerts/rules")}>
-                    Back to alert rules
-                  </Button>
-                </EmptyStateActions>
-              </EmptyStateFooter>
-            </EmptyState>
-          </Bullseye>
+          <Alert variant="danger" isInline title="Failed to load alert rule">
+            {requestErrorMessage(rulesLoadError)}
+          </Alert>
         </PageSection>
+      </FeatureGate>
+    );
+  }
+
+  if (!rule) {
+    return (
+      <FeatureGate flag="Alerts">
+        <ResourceMissing resource="alertRule" resourceId={ruleIdParam || ""} />
       </FeatureGate>
     );
   }

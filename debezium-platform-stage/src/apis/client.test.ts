@@ -9,7 +9,7 @@ import {
   verifySignals,
 } from "./apis";
 import { registerTokenAccess } from "../auth/tokenAccess";
-import { isApiRequestError, request } from "./client";
+import { ApiRequestError, isApiRequestError, isNotFoundError, request } from "./client";
 
 const jsonResponse = (
   body: unknown,
@@ -119,6 +119,33 @@ describe("request", () => {
     expect(error.parsedJson).toBe(false);
     expect(error.body).toBe("disk full");
     expect(error.message).toBe("disk full");
+  });
+
+  it("treats only an HTTP 404 as a missing record", () => {
+    const missing = new ApiRequestError({
+      kind: "http",
+      status: 404,
+      statusText: "Not Found",
+      body: null,
+      contentType: null,
+      parsedJson: false,
+      text: "",
+      message: "Not Found",
+    });
+    const failure = new ApiRequestError({
+      kind: "http",
+      status: 500,
+      statusText: "Internal Server Error",
+      body: null,
+      contentType: null,
+      parsedJson: false,
+      text: "",
+      message: "Internal Server Error",
+    });
+
+    expect(isNotFoundError(missing)).toBe(true);
+    expect(isNotFoundError(failure)).toBe(false);
+    expect(isNotFoundError(new Error("Not Found"))).toBe(false);
   });
 
   it("classifies a rejected fetch as a network failure and keeps the cause", async () => {

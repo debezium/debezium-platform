@@ -147,7 +147,6 @@ describe("EditAlertRule", () => {
     render(<EditAlertRule />);
 
     expect(await screen.findByText("Alert rule not found")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Back to alert rules" }));
-    expect(mockNavigate).toHaveBeenCalledWith("/alerts/rules");
+    expect(screen.getByRole("link", { name: "Return to homepage" })).toHaveAttribute("href", "/");
   });
 });
