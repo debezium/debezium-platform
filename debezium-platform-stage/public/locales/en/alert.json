@@ -24,6 +24,7 @@
     "rule": {
         "emptyHeading": "No alert rule",
         "emptyDescription": "Create a rule to get notified when a pipeline metric breaches a threshold. Just pick a monitoring panel, a comparison, and a value.",
+        "loadError": "Failed to load alert rule",
         "noPipelineModal": {
             "title": "Create a pipeline first",
             "description": "Alert rules evaluate metrics from pipelines. Create a pipeline before adding a rule."
