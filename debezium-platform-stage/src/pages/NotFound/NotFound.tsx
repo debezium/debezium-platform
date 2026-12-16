@@ -4,18 +4,20 @@ import {
   Content,
   ContentVariants,
   EmptyState,
-  EmptyStateActions,
   EmptyStateBody,
   EmptyStateFooter,
   EmptyStateVariant,
   PageSection,
 } from "@patternfly/react-core";
 import { useNavigate } from "react-router-dom";
-import { RouteIcon, TimesCircleIcon } from "@patternfly/react-icons";
+import { useTranslation } from "react-i18next";
+import { NotFoundIcon } from "@patternfly/react-component-groups";
+import { TimesCircleIcon } from "@patternfly/react-icons";
 // import { useDocumentTitle } from '../../utils/useDocumentTitle';
 
 const NotFound: React.FunctionComponent = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const navigateTo = (url: string) => {
     navigate(url);
@@ -27,37 +29,22 @@ const NotFound: React.FunctionComponent = () => {
         variant={EmptyStateVariant.full}
         titleText={
           <>
-            <TimesCircleIcon /> 404: Page Not Found
+            <TimesCircleIcon /> {t("pageNotFound.title")}
           </>
         }
         headingLevel="h4"
-        icon={RouteIcon}
+        icon={NotFoundIcon}
       >
         <EmptyStateBody>
           <>
-            <Content component="p">
-              We didn't find a page that matches the address you navigated to.
-            </Content>
+            <Content component="p">{t("pageNotFound.body")}</Content>
             <Content component={ContentVariants.small}>
-              Please click on the button below to get back to the path, click on
-              'Take me home' button to get to the home page or any other page
-              from secondary action button.
+              {t("pageNotFound.hint")}
             </Content>
           </>
         </EmptyStateBody>
         <EmptyStateFooter>
-          <Button onClick={() => navigateTo("/")}>Take me home</Button>
-          <EmptyStateActions>
-            <Button variant="link" onClick={() => navigateTo("/source")}>
-              Source
-            </Button>
-            <Button variant="link" onClick={() => navigateTo("/destination")}>
-              Destination
-            </Button>
-            <Button variant="link" onClick={() => navigateTo("/pipeline")}>
-              Pipeline
-            </Button>
-          </EmptyStateActions>
+          <Button onClick={() => navigateTo("/")}>{t("pageNotFound.home")}</Button>
         </EmptyStateFooter>
       </EmptyState>
     </PageSection>

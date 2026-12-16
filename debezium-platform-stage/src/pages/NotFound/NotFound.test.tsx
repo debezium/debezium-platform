@@ -4,11 +4,13 @@ import { NotFound } from "./NotFound";
 import { useData } from "../../appLayout/AppContext";
 import { render } from "../../__test__/unit/test-utils";
 
+const { mockNavigate } = vi.hoisted(() => ({ mockNavigate: vi.fn() }));
+
 vi.mock("react-router-dom", async () => {
   const actual = await vi.importActual("react-router-dom");
   return {
     ...actual,
-    useNavigate: () => vi.fn(),
+    useNavigate: () => mockNavigate,
   };
 });
 
@@ -18,6 +20,8 @@ vi.mock("../../appLayout/AppContext", () => ({
 
 describe("NotFound Component", () => {
   beforeEach(() => {
+    mockNavigate.mockClear();
+    window.history.replaceState(null, "");
     vi.mocked(useData).mockReturnValue({
       darkMode: false,
       navigationCollapsed: false,
@@ -36,9 +40,6 @@ describe("NotFound Component", () => {
         "We didn't find a page that matches the address you navigated to.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText("Take me home")).toBeInTheDocument();
-    expect(screen.getByText("Source")).toBeInTheDocument();
-    expect(screen.getByText("Destination")).toBeInTheDocument();
-    expect(screen.getByText("Pipeline")).toBeInTheDocument();
+    expect(screen.getByText("Return to homepage")).toBeInTheDocument();
   });
 });

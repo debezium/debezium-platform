@@ -14,6 +14,7 @@ import { PencilAltIcon, RhUiDataSinkIcon } from "@patternfly/react-icons";
 import { useLocation, useParams, useSearchParams } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { fetchData } from "../../apis/apis";
+import { isNotFoundError } from "../../apis/client";
 import { mutationErrorMessage, useUpdateResource } from "src/apis";
 
 import { useNotification } from "../../appLayout/AppNotificationContext";
@@ -30,6 +31,7 @@ import { resolveDestinationPageViewMode } from "./destinationPageNavigation";
 import { catalogDescriptorPath, destinationsPath, destinationPath } from "../../apis/endpoints";
 import { PermissionButton } from "../../auth/PermissionButton";
 import { NotFound } from "../NotFound/NotFound";
+import { ResourceMissing } from "../../components/ResourceMissing";
 import { isNumericId } from "../../utils/helpers";
 
 const EditDestination: React.FunctionComponent = () => {
@@ -239,6 +241,10 @@ const EditDestination: React.FunctionComponent = () => {
 
   if (!isNumericId(routeDestinationId)) {
     return <NotFound />;
+  }
+
+  if (isNotFoundError(destinationQueryError)) {
+    return <ResourceMissing resource="destination" resourceId={routeDestinationId || ""} />;
   }
 
   return (
