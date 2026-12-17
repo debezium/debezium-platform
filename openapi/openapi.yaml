@@ -2648,7 +2648,7 @@ paths:
       - SecurityScheme: []
 info:
   title: Debezium Platform API
-  version: 3.8.0-SNAPSHOT
+  version: 3.9.0-SNAPSHOT
   description: REST API for the Debezium Platform
   contact:
     name: Debezium
