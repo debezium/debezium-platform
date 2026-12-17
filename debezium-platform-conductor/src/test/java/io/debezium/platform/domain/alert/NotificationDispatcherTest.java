@@ -6,6 +6,7 @@
 package io.debezium.platform.domain.alert;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,8 @@ import java.util.concurrent.Callable;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.inject.Instance;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.TypedQuery;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,6 +45,12 @@ class NotificationDispatcherTest {
     Instance<Notifier> notifiers;
 
     @Mock
+    EntityManager em;
+
+    @Mock
+    TypedQuery<NotificationChannelEntity> channelQuery;
+
+    @Mock
     Notifier webhookNotifier;
 
     @Mock
@@ -54,14 +63,12 @@ class NotificationDispatcherTest {
 
     @BeforeEach
     void setUp() {
-        dispatcher = new NotificationDispatcher(notifiers, vertx);
+        dispatcher = new NotificationDispatcher(notifiers, em, vertx);
     }
 
     @Test
     void onNotificationReadyDeliversOffThread() {
-        NotificationChannelEntity channel = createChannel("webhook-channel", ChannelType.WEBHOOK, true);
-
-        dispatcher.onNotificationReady(ready(channel));
+        dispatcher.onNotificationReady(ready(1L));
 
         verify(vertx).executeBlocking(any(Callable.class), eq(false));
     }
@@ -75,30 +82,33 @@ class NotificationDispatcherTest {
 
     @Test
     void deliverSendsToMatchingNotifier() {
-        NotificationChannelEntity channel = createChannel("webhook-channel", ChannelType.WEBHOOK, true);
+        NotificationChannelEntity channel = createChannel(1L, "webhook-channel", ChannelType.WEBHOOK, true);
+        mockChannels(channel);
 
         when(webhookNotifier.type()).thenReturn(ChannelType.WEBHOOK);
         when(notifiers.stream()).thenReturn(Stream.of(webhookNotifier));
         when(webhookNotifier.send(any(), any())).thenReturn(new NotificationResult(true, "OK"));
 
-        dispatcher.deliver(ready(channel));
+        dispatcher.deliver(ready(1L));
 
         verify(webhookNotifier).send(any(), any());
     }
 
     @Test
     void deliverSkipsDisabledChannels() {
-        NotificationChannelEntity channel = createChannel("webhook-channel", ChannelType.WEBHOOK, false);
+        NotificationChannelEntity channel = createChannel(1L, "webhook-channel", ChannelType.WEBHOOK, false);
+        mockChannels(channel);
 
-        dispatcher.deliver(ready(channel));
+        dispatcher.deliver(ready(1L));
 
         verify(notifiers, never()).stream();
     }
 
     @Test
     void deliverHandlesMultipleChannels() {
-        NotificationChannelEntity webhookChannel = createChannel("webhook-channel", ChannelType.WEBHOOK, true);
-        NotificationChannelEntity emailChannel = createChannel("email-channel", ChannelType.EMAIL, true);
+        NotificationChannelEntity webhookChannel = createChannel(1L, "webhook-channel", ChannelType.WEBHOOK, true);
+        NotificationChannelEntity emailChannel = createChannel(2L, "email-channel", ChannelType.EMAIL, true);
+        mockChannels(webhookChannel, emailChannel);
 
         when(webhookNotifier.type()).thenReturn(ChannelType.WEBHOOK);
         when(emailNotifier.type()).thenReturn(ChannelType.EMAIL);
@@ -107,7 +117,7 @@ class NotificationDispatcherTest {
         when(webhookNotifier.send(any(), any())).thenReturn(new NotificationResult(true, "OK"));
         when(emailNotifier.send(any(), any())).thenReturn(new NotificationResult(true, "OK"));
 
-        dispatcher.deliver(ready(webhookChannel, emailChannel));
+        dispatcher.deliver(ready(1L, 2L));
 
         verify(webhookNotifier).send(any(), any());
         verify(emailNotifier).send(any(), any());
@@ -115,8 +125,9 @@ class NotificationDispatcherTest {
 
     @Test
     void deliverContinuesWhenNotifierThrows() {
-        NotificationChannelEntity webhookChannel = createChannel("webhook-channel", ChannelType.WEBHOOK, true);
-        NotificationChannelEntity emailChannel = createChannel("email-channel", ChannelType.EMAIL, true);
+        NotificationChannelEntity webhookChannel = createChannel(1L, "webhook-channel", ChannelType.WEBHOOK, true);
+        NotificationChannelEntity emailChannel = createChannel(2L, "email-channel", ChannelType.EMAIL, true);
+        mockChannels(webhookChannel, emailChannel);
 
         when(webhookNotifier.type()).thenReturn(ChannelType.WEBHOOK);
         when(emailNotifier.type()).thenReturn(ChannelType.EMAIL);
@@ -125,31 +136,38 @@ class NotificationDispatcherTest {
         when(webhookNotifier.send(any(), any())).thenThrow(new RuntimeException("Connection refused"));
         when(emailNotifier.send(any(), any())).thenReturn(new NotificationResult(true, "OK"));
 
-        dispatcher.deliver(ready(webhookChannel, emailChannel));
+        dispatcher.deliver(ready(1L, 2L));
 
         verify(emailNotifier).send(any(), any());
     }
 
     @Test
     void deliverHandlesNoMatchingNotifier() {
-        NotificationChannelEntity channel = createChannel("webhook-channel", ChannelType.WEBHOOK, true);
+        NotificationChannelEntity channel = createChannel(1L, "webhook-channel", ChannelType.WEBHOOK, true);
+        mockChannels(channel);
 
         when(notifiers.stream()).thenReturn(Stream.empty());
 
-        dispatcher.deliver(ready(channel));
+        dispatcher.deliver(ready(1L));
     }
 
-    private AlertNotificationReady ready(NotificationChannelEntity... channels) {
+    private void mockChannels(NotificationChannelEntity... channels) {
+        when(em.createQuery(anyString(), eq(NotificationChannelEntity.class))).thenReturn(channelQuery);
+        when(channelQuery.setParameter(eq("ids"), any())).thenReturn(channelQuery);
+        when(channelQuery.getResultList()).thenReturn(List.of(channels));
+    }
+
+    private AlertNotificationReady ready(Long... channelIds) {
         AlertNotification notification = new AlertNotification(
                 "test-rule", "pipeline-1", null, AlertStateValue.FIRING, Severity.WARNING,
                 150.0, 100.0, Operator.GREATER_THAN, "Alert fired",
                 Instant.parse("2026-07-30T10:00:00Z"), null);
-        return new AlertNotificationReady(notification, List.of(channels));
+        return new AlertNotificationReady(notification, List.of(channelIds));
     }
 
-    private NotificationChannelEntity createChannel(String name, ChannelType type, boolean enabled) {
+    private NotificationChannelEntity createChannel(Long id, String name, ChannelType type, boolean enabled) {
         NotificationChannelEntity channel = new NotificationChannelEntity();
-        channel.setId(1L);
+        channel.setId(id);
         channel.setName(name);
         channel.setType(type);
         channel.setEnabled(enabled);
