@@ -7,10 +7,10 @@ package io.debezium.platform.environment.watcher.events;
 
 import java.time.Instant;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.debezium.platform.domain.views.flat.PipelineFlat;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 public final class PipelineEvent extends AbstractEvent {
 

@@ -16,8 +16,6 @@ import jakarta.persistence.EntityManager;
 
 import org.jboss.logging.Logger;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.debezium.outbox.quarkus.ExportedEvent;
 import io.debezium.platform.domain.PipelineService;
 import io.debezium.platform.environment.watcher.config.WatcherConfigGroup;
@@ -25,6 +23,8 @@ import io.fabric8.kubernetes.client.KubernetesClient;
 import io.quarkus.arc.profile.IfBuildProfile;
 import io.quarkus.runtime.Startup;
 import io.quarkus.runtime.StartupEvent;
+
+import tools.jackson.databind.ObjectMapper;
 
 @Startup
 @ApplicationScoped
