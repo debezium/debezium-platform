@@ -58,6 +58,8 @@
         <version.rabbitmq>5.38.0</version.rabbitmq>
         <version.milvus>3.0.14</version.milvus>
         <version.rocketmq>5.3.2</version.rocketmq>
+        <version.fluss>0.9.0-incubating</version.fluss>
+        <version.aws>2.54.20</version.aws>
 
         <format.formatter.goal>format</format.formatter.goal>
         <format.imports.goal>sort</format.imports.goal>
@@ -519,6 +521,18 @@
         </dependency>
 
         <dependency>
+            <groupId>org.apache.fluss</groupId>
+            <artifactId>fluss-client</artifactId>
+            <version>${version.fluss}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>sns</artifactId>
+            <version>${version.aws}</version>
+        </dependency>
+
+        <dependency>
             <groupId>io.quarkus</groupId>
             <artifactId>quarkus-opentelemetry</artifactId>
         </dependency>
@@ -744,6 +758,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>testcontainers-azure</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-localstack</artifactId>
             <scope>test</scope>
         </dependency>
 
