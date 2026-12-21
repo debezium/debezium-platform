@@ -20,7 +20,6 @@ import jakarta.transaction.Transactional;
 
 import com.blazebit.persistence.CriteriaBuilderFactory;
 import com.blazebit.persistence.view.EntityViewManager;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.debezium.outbox.quarkus.ExportedEvent;
 import io.debezium.platform.api.dto.PipelineResponse;
@@ -34,6 +33,8 @@ import io.debezium.platform.domain.views.flat.PipelineFlat;
 import io.debezium.platform.domain.views.refs.PipelineReference;
 import io.debezium.platform.environment.EnvironmentController;
 import io.debezium.platform.environment.watcher.events.PipelineEvent;
+
+import tools.jackson.databind.ObjectMapper;
 
 @ApplicationScoped
 public class PipelineService extends AbstractService<PipelineEntity, Pipeline, PipelineReference> {
