@@ -613,6 +613,63 @@ describe("TableViewComponent selection", () => {
       });
     });
   });
+
+  it("selects and normalizes a table saved in the legacy catalog.schema.table form", async () => {
+    const user = userEvent.setup();
+    const collections: TableData = {
+      catalogs: [
+        {
+          name: "ecommerce",
+          totalCollections: 2,
+          schemas: [
+            {
+              name: "data",
+              collectionCount: 2,
+              collections: [
+                { name: "users", fullyQualifiedName: "data.users" },
+                { name: "orders", fullyQualifiedName: "data.orders" },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const binding = resolveExplorerBinding(
+      [
+        { name: "database.include.list" },
+        { name: "schema.include.list" },
+        { name: "table.include.list" },
+      ],
+      collections,
+    );
+    let latest: SelectedDataListItem | undefined;
+    render(
+      <TableViewComponent
+        collections={collections}
+        binding={binding}
+        selectedDataListItems={{
+          schemas: [],
+          tables: ["ecommerce.data.users"],
+          values: { "table.include.list": ["ecommerce.data.users"] },
+        }}
+        setSelectedDataListItems={(next) => { latest = next; }}
+      />,
+    );
+
+    await screen.findByRole("checkbox", { name: "Select ecommerce" });
+    await waitFor(() => {
+      expect(latest).toEqual({
+        schemas: [],
+        tables: ["data.users"],
+        values: { "table.include.list": ["data.users"] },
+      });
+    });
+
+    await user.click(screen.getAllByRole("button", { name: /^Expand$/ })[0]);
+    await user.click(screen.getByRole("button", { name: /^Expand$/ }));
+    expect(checkbox("users").checked).toBe(true);
+    expect(checkbox("orders").checked).toBe(false);
+  });
 });
 
 const twoSchemas: TableData = {
