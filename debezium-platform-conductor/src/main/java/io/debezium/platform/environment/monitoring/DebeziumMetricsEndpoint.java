@@ -165,8 +165,8 @@ public class DebeziumMetricsEndpoint {
         appendHeader(sb, "debezium_snapshot_table_count", "gauge", "Total tables in snapshot.");
         appendGauge(sb, "debezium_snapshot_table_count", snapshotLabels(null), 12);
 
-        appendHeader(sb, "debezium_snapshot_duration", "gauge", "Elapsed snapshot time in seconds.");
-        appendGauge(sb, "debezium_snapshot_duration", snapshotLabels(null), 120 + now % 60);
+        appendHeader(sb, "debezium_snapshot_duration_seconds", "gauge", "Elapsed snapshot time in seconds.");
+        appendGauge(sb, "debezium_snapshot_duration_seconds", snapshotLabels(null), 120 + now % 60);
 
         // --- Snapshot state indicators ---
         appendHeader(sb, "debezium_snapshot_running", "gauge", "Whether a snapshot is running.");
