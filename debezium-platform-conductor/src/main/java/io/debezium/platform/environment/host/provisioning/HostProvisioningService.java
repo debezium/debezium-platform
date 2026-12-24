@@ -7,7 +7,9 @@ package io.debezium.platform.environment.host.provisioning;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -68,6 +70,7 @@ public class HostProvisioningService {
     private final HostProvisioner provisioner;
     private final HostConfigGroup hostConfig;
     private final ExecutorService ansibleExecutor;
+    private final Set<String> hostsBeingProvisioned = ConcurrentHashMap.newKeySet();
 
     public HostProvisioningService(Logger logger,
                                    HostStatusService hostStatusService,
@@ -108,10 +111,25 @@ public class HostProvisioningService {
      * <p>The actual provisioner call is submitted to the dedicated executor
      * pool so this method returns immediately without blocking the caller.
      *
+     * <p>A host that is already being provisioned is skipped, so a
+     * reconciliation pass and a manual request cannot run two Ansible
+     * processes against the same target (debezium/dbz#2374).
+     *
      * @param sshAlias the SSH config alias identifying the target host
      */
     public void provision(String sshAlias) {
-        ansibleExecutor.submit(() -> executeProvisioningPlaybook(sshAlias));
+        if (!hostsBeingProvisioned.add(sshAlias)) {
+            logger.infov("Provisioning already in progress for host {0}, skipping the duplicate request", sshAlias);
+            return;
+        }
+        ansibleExecutor.submit(() -> {
+            try {
+                executeProvisioningPlaybook(sshAlias);
+            }
+            finally {
+                hostsBeingProvisioned.remove(sshAlias);
+            }
+        });
     }
 
     /**
