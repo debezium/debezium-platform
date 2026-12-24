@@ -10,6 +10,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -151,6 +152,36 @@ class HostProvisioningServiceTest {
         assertThat(latch.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
         assertThat(executionThreadName[0]).startsWith("debezium-");
         assertThat(executionThreadName[0]).doesNotContain("ForkJoinPool");
+    }
+
+    @Test
+    void provisionSkipsHostThatIsAlreadyBeingProvisioned() throws Exception {
+        CountDownLatch provisionStarted = new CountDownLatch(1);
+        CountDownLatch releaseProvisioning = new CountDownLatch(1);
+
+        when(provisioner.provision(eq("db-server-1"), anyString()))
+                .thenAnswer(inv -> {
+                    provisionStarted.countDown();
+                    assertThat(releaseProvisioning.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+                    return new ProvisionResult.Success("ok");
+                });
+
+        CountDownLatch ready = new CountDownLatch(1);
+        doAnswer(inv -> {
+            ready.countDown();
+            return null;
+        }).when(hostStatusService).markReady(eq("db-server-1"), anyString());
+
+        service.provision("db-server-1");
+        assertThat(provisionStarted.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+        // the second request arrives while the first run is still in flight
+        service.provision("db-server-1");
+        releaseProvisioning.countDown();
+
+        assertThat(ready.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+        verify(provisioner, times(1)).provision(eq("db-server-1"), anyString());
+        verify(hostStatusService, times(1)).markProvisioning("db-server-1");
     }
 
     @Test
