@@ -5,8 +5,6 @@
  */
 package io.debezium.platform.domain.alert;
 
-import io.debezium.platform.data.model.AlertRuleEntity;
-
 /**
  * Domain event fired synchronously, inside the deleting transaction, right before an alert rule is
  * deleted.
@@ -15,7 +13,7 @@ import io.debezium.platform.data.model.AlertRuleEntity;
  * reference. Observers use this event to finish what depends on the rule while it still exists, such
  * as resolving its firing alerts.</p>
  *
- * @param rule the rule about to be deleted
+ * @param ruleId the ID of the rule about to be deleted
  */
-public record AlertRuleDeleted(AlertRuleEntity rule) {
+public record AlertRuleDeleted(Long ruleId) {
 }
