@@ -7,7 +7,10 @@ package io.debezium.platform.environment.host.provisioning;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -17,6 +20,7 @@ import jakarta.enterprise.event.Observes;
 import org.jboss.logging.Logger;
 
 import io.debezium.platform.domain.HostStatusService;
+import io.debezium.platform.domain.views.HostStatus;
 import io.debezium.platform.environment.host.config.HostConfigGroup;
 import io.debezium.platform.environment.host.provisioning.HostProvisioner.ProvisionResult;
 import io.debezium.util.Threads;
@@ -68,6 +72,8 @@ public class HostProvisioningService {
     private final HostProvisioner provisioner;
     private final HostConfigGroup hostConfig;
     private final ExecutorService ansibleExecutor;
+    private final Map<String, String> hostsBeingProvisioned = new ConcurrentHashMap<>();
+    private final Set<String> followUpRequests = ConcurrentHashMap.newKeySet();
 
     public HostProvisioningService(Logger logger,
                                    HostStatusService hostStatusService,
@@ -108,10 +114,48 @@ public class HostProvisioningService {
      * <p>The actual provisioner call is submitted to the dedicated executor
      * pool so this method returns immediately without blocking the caller.
      *
+     * <p>A request for a host that is already being provisioned is skipped, so a
+     * reconciliation pass and a manual request cannot run two Ansible
+     * processes against the same target (debezium/dbz#2374). A request for the
+     * same alias pointing at a different hostname is not a duplicate: it is
+     * kept as one follow-up run that starts once the current run settles.
+     *
      * @param sshAlias the SSH config alias identifying the target host
      */
     public void provision(String sshAlias) {
-        ansibleExecutor.submit(() -> executeProvisioningPlaybook(sshAlias));
+        final String hostname = currentHostname(sshAlias);
+        final String provisioningHostname = hostsBeingProvisioned.putIfAbsent(sshAlias, hostname);
+
+        if (provisioningHostname == null) {
+            submitProvisioning(sshAlias);
+            return;
+        }
+        if (provisioningHostname.equals(hostname)) {
+            logger.infov("Provisioning already in progress for host {0}, skipping the duplicate request", sshAlias);
+            return;
+        }
+
+        followUpRequests.add(sshAlias);
+        logger.infov("Host {0} now points at {1} while {2} is being provisioned, scheduling a follow-up run",
+                sshAlias, hostname, provisioningHostname);
+    }
+
+    private void submitProvisioning(String sshAlias) {
+        ansibleExecutor.submit(() -> {
+            try {
+                executeProvisioningPlaybook(sshAlias);
+            }
+            finally {
+                hostsBeingProvisioned.remove(sshAlias);
+                if (followUpRequests.remove(sshAlias)) {
+                    provision(sshAlias);
+                }
+            }
+        });
+    }
+
+    private String currentHostname(String sshAlias) {
+        return hostStatusService.findBySshAlias(sshAlias).map(HostStatus::getHostname).orElse("");
     }
 
     /**
