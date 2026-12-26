@@ -14,6 +14,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import io.debezium.platform.domain.HostStatusService;
+import io.debezium.platform.domain.views.HostStatus;
 import io.debezium.platform.environment.host.config.HostConfigGroup;
 import io.debezium.platform.environment.host.provisioning.HostProvisioner.ProvisionResult;
 
@@ -180,8 +182,53 @@ class HostProvisioningServiceTest {
         releaseProvisioning.countDown();
 
         assertThat(ready.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+        // drain the pool so a run that was submitted but had not started yet cannot escape the counts
+        service.onStop(null);
+
         verify(provisioner, times(1)).provision(eq("db-server-1"), anyString());
         verify(hostStatusService, times(1)).markProvisioning("db-server-1");
+    }
+
+    @Test
+    void provisionRunsAgainWhenTheHostnameChangesWhileProvisioning() throws Exception {
+        final HostStatus firstHost = host("host-a");
+        when(hostStatusService.findBySshAlias("db-server-1")).thenReturn(Optional.of(firstHost));
+
+        final CountDownLatch provisionStarted = new CountDownLatch(1);
+        final CountDownLatch releaseProvisioning = new CountDownLatch(1);
+        when(provisioner.provision(eq("db-server-1"), anyString()))
+                .thenAnswer(inv -> {
+                    provisionStarted.countDown();
+                    assertThat(releaseProvisioning.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+                    return new ProvisionResult.Success("ok");
+                });
+
+        service.provision("db-server-1");
+        assertThat(provisionStarted.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+
+        // the alias now resolves to a different host, so this request must not be dropped
+        final HostStatus secondHost = host("host-b");
+        when(hostStatusService.findBySshAlias("db-server-1")).thenReturn(Optional.of(secondHost));
+        service.provision("db-server-1");
+
+        CountDownLatch secondRun = new CountDownLatch(1);
+        when(provisioner.provision(eq("db-server-1"), anyString()))
+                .thenAnswer(inv -> {
+                    secondRun.countDown();
+                    return new ProvisionResult.Success("ok");
+                });
+        releaseProvisioning.countDown();
+
+        assertThat(secondRun.await(ASYNC_WAIT_SECONDS, TimeUnit.SECONDS)).isTrue();
+        service.onStop(null);
+
+        verify(provisioner, times(2)).provision(eq("db-server-1"), anyString());
+    }
+
+    private static HostStatus host(String hostname) {
+        final HostStatus hostStatus = mock(HostStatus.class);
+        when(hostStatus.getHostname()).thenReturn(hostname);
+        return hostStatus;
     }
 
     @Test
