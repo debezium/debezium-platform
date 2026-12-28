@@ -141,6 +141,12 @@ destinations:
   rocketmq:
     connection:
       timeout: 60
+  fluss:
+    connection:
+      timeout: 60
+  sns:
+    connection:
+      timeout: 60
       
 quarkus:
   # TLS configuration of the Prometheus REST client, used when MONITORING_PROMETHEUS_URL is https.
@@ -383,6 +389,12 @@ quarkus:
       connection:
         timeout: 2
     rocketmq:
+      connection:
+        timeout: 2
+    fluss:
+      connection:
+        timeout: 2
+    sns:
       connection:
         timeout: 2
   conductor:
