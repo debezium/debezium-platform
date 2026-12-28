@@ -6,6 +6,7 @@
 package io.debezium.platform.domain.alert;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -30,7 +31,10 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import io.debezium.doc.FixFor;
 import io.debezium.platform.environment.monitoring.AlertEvaluationTestResource;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -80,7 +84,8 @@ class AlertEvaluationEngineIT {
     void cleanupLeftoverData() throws Exception {
         tx.begin();
         try {
-            List<String> ruleNames = List.of("e2e-immediate-alert", "e2e-pending-alert");
+            List<String> ruleNames = List.of("e2e-immediate-alert", "e2e-pending-alert",
+                    "e2e-snapshot-table-count", "e2e-snapshot-table-progress", "e2e-snapshot-duration");
             em.createQuery("DELETE FROM alert_state s WHERE s.rule.name IN (:names)")
                     .setParameter("names", ruleNames)
                     .executeUpdate();
@@ -240,6 +245,35 @@ class AlertEvaluationEngineIT {
                 .body("activeAlerts", empty());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = { "snapshot-table-count", "snapshot-table-progress", "snapshot-duration" })
+    @Order(8)
+    @FixFor("debezium/dbz#3372")
+    void ruleOnSnapshotPanelFiresForItsPipeline(String panelId) {
+        String ruleName = "e2e-" + panelId;
+
+        // These metrics never go below 0, so any value the engine reads for the pipeline fires the rule.
+        given()
+                .contentType(ContentType.JSON)
+                .body(Map.of(
+                        "name", ruleName,
+                        "panelId", panelId,
+                        "operator", "GREATER_THAN",
+                        "threshold", -1.0))
+                .when().post(RULES_PATH)
+                .then()
+                .statusCode(201);
+
+        Awaitility.await()
+                .atMost(Duration.ofSeconds(15))
+                .pollInterval(Duration.ofSeconds(2))
+                .untilAsserted(() -> given()
+                        .when().get(STATUS_PATH)
+                        .then()
+                        .statusCode(200)
+                        .body("activeAlerts.findAll { it.ruleName == '" + ruleName + "' }.pipelineId", contains("test-pipeline")));
+    }
+
     @Test
     @Order(99)
     void cleanupTestData() throws Exception {
@@ -247,7 +281,8 @@ class AlertEvaluationEngineIT {
 
         tx.begin();
         try {
-            List<String> ruleNames = List.of("e2e-immediate-alert", "e2e-pending-alert");
+            List<String> ruleNames = List.of("e2e-immediate-alert", "e2e-pending-alert",
+                    "e2e-snapshot-table-count", "e2e-snapshot-table-progress", "e2e-snapshot-duration");
             em.createQuery("DELETE FROM alert_state s WHERE s.rule.name IN (:names)")
                     .setParameter("names", ruleNames)
                     .executeUpdate();

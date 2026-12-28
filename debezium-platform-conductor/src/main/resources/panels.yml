@@ -100,7 +100,7 @@ panels:
     title: "Snapshot Table Count"
     description: "Total number of tables included in the snapshot"
     category: snapshot
-    query: 'max(debezium_snapshot_table_count{service_name="{{pipeline_id}}"})'
+    query: 'max by (service_name) (debezium_snapshot_table_count{service_name="{{pipeline_id}}"})'
     unit: tables
     visualization:
       type: line
@@ -110,7 +110,7 @@ panels:
     title: "Snapshot Table Progress"
     description: "Number of tables remaining to be captured during the snapshot"
     category: snapshot
-    query: 'max(debezium_snapshot_table_remaining_count{service_name="{{pipeline_id}}"})'
+    query: 'max by (service_name) (debezium_snapshot_table_remaining_count{service_name="{{pipeline_id}}"})'
     unit: tables
     visualization:
       type: donut-utilization
@@ -120,7 +120,7 @@ panels:
     title: "Snapshot Duration"
     description: "Total elapsed time of the current or most recent snapshot"
     category: snapshot
-    query: 'max(debezium_snapshot_duration_seconds{service_name="{{pipeline_id}}"})'
+    query: 'max by (service_name) (debezium_snapshot_duration_seconds{service_name="{{pipeline_id}}"})'
     unit: s
     visualization:
       type: line
