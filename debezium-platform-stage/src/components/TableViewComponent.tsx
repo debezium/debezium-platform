@@ -23,6 +23,7 @@ import {
     ExplorerLevel,
     ExplorerNode,
     buildExplorerTree,
+    collectionMatchesSavedName,
     extractExplorerSelections,
     selectionsEqual,
 } from "@utils/explorerTree";
@@ -53,15 +54,19 @@ type SchemaSelectionGroup = {
     total: number;
 };
 
-function nodeMatchesSelection(node: ExplorerNode, selection: SelectedDataListItem | undefined): boolean {
+function nodeMatchesSelection(
+    node: ExplorerNode,
+    selection: SelectedDataListItem | undefined,
+    catalogName?: string | null,
+): boolean {
     if (!selection) return false;
     const valueList = node.propertyName ? selection.values?.[node.propertyName] : undefined;
     const hasValueKey = node.propertyName != null && selection.values != null && node.propertyName in selection.values;
 
     if (node.level === "collection") {
-        const fullyQualifiedName = node.fullyQualifiedName || node.selectionValue;
-        if (hasValueKey) return !!valueList?.includes(fullyQualifiedName);
-        return selection.tables.includes(fullyQualifiedName);
+        const matches = (name: string) => collectionMatchesSavedName(node, name, catalogName);
+        if (hasValueKey) return !!valueList?.some(matches);
+        return selection.tables.some(matches);
     }
     if (selection.values != null) return !!valueList?.includes(node.selectionValue);
     return selection.schemas.includes(node.selectionValue);
@@ -76,20 +81,26 @@ function collectMatchingNodes(nodes: ExplorerNode[], selection: SelectedDataList
         chosen.push(node);
         node.children?.forEach(addTree);
     };
-    const walk = (items: ExplorerNode[]) => {
+    const walk = (items: ExplorerNode[], catalogName?: string | null) => {
         for (const node of items) {
-            if (nodeMatchesSelection(node, selection)) addTree(node);
-            else if (node.children) walk(node.children);
+            const nodeCatalog = node.level === "catalog" ? node.name : catalogName;
+            if (nodeMatchesSelection(node, selection, nodeCatalog)) addTree(node);
+            else if (node.children) walk(node.children, nodeCatalog);
         }
     };
     walk(nodes);
     return chosen;
 }
 
-function treeContains(nodes: ExplorerNode[], predicate: (node: ExplorerNode) => boolean): boolean {
+function treeContains(
+    nodes: ExplorerNode[],
+    predicate: (node: ExplorerNode, catalogName?: string | null) => boolean,
+    catalogName?: string | null,
+): boolean {
     for (const node of nodes) {
-        if (predicate(node)) return true;
-        if (node.children && treeContains(node.children, predicate)) return true;
+        const nodeCatalog = node.level === "catalog" ? node.name : catalogName;
+        if (predicate(node, nodeCatalog)) return true;
+        if (node.children && treeContains(node.children, predicate, nodeCatalog)) return true;
     }
     return false;
 }
@@ -105,9 +116,11 @@ function savedSelectionMatchesTree(
             names.every((name) =>
                 treeContains(
                     roots,
-                    (node) =>
+                    (node, catalogName) =>
                         node.propertyName === propertyName &&
-                        (node.selectionValue === name || node.fullyQualifiedName === name),
+                        (node.level === "collection"
+                            ? collectionMatchesSavedName(node, name, catalogName)
+                            : node.selectionValue === name || node.fullyQualifiedName === name),
                 ),
             ),
         );
@@ -119,9 +132,8 @@ function savedSelectionMatchesTree(
         selection.tables.every((name) =>
             treeContains(
                 roots,
-                (node) =>
-                    node.level === "collection" &&
-                    (node.fullyQualifiedName === name || node.selectionValue === name),
+                (node, catalogName) =>
+                    node.level === "collection" && collectionMatchesSavedName(node, name, catalogName),
             ),
         )
     );

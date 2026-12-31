@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { TableData } from "../apis/types";
 import { resolveExplorerBinding } from "./Datatype";
-import { buildExplorerTree, extractExplorerSelections } from "./explorerTree";
+import {
+  buildExplorerTree,
+  collectionMatchesSavedName,
+  extractExplorerSelections,
+} from "./explorerTree";
 
 const databaseAndTable = [
   { name: "database.include.list" },
@@ -149,5 +153,46 @@ describe("extractExplorerSelections", () => {
     expect(tree[0].level).toBe("catalog");
     expect(tree[0].children?.[0].level).toBe("collection");
     expect(tree[0].children?.[0].propertyName).toBe("table.include.list");
+  });
+});
+
+describe("collectionMatchesSavedName", () => {
+  const data: TableData = {
+    catalogs: [
+      {
+        name: "ecommerce",
+        totalCollections: 1,
+        schemas: [
+          {
+            name: "data",
+            collectionCount: 1,
+            collections: [{ name: "users", fullyQualifiedName: "data.users" }],
+          },
+        ],
+      },
+    ],
+  };
+  const binding = resolveExplorerBinding(
+    [{ name: "database.include.list" }, { name: "schema.include.list" }, { name: "table.include.list" }],
+    data,
+  );
+  const leaf = buildExplorerTree(data, binding)[0].children?.[0].children?.[0];
+
+  it("matches the current schema.table name", () => {
+    expect(leaf).toBeDefined();
+    if (!leaf) throw new Error("expected a collection node");
+    expect(collectionMatchesSavedName(leaf, "data.users", "ecommerce")).toBe(true);
+  });
+
+  it("matches a legacy catalog.schema.table name", () => {
+    expect(leaf).toBeDefined();
+    if (!leaf) throw new Error("expected a collection node");
+    expect(collectionMatchesSavedName(leaf, "ecommerce.data.users", "ecommerce")).toBe(true);
+  });
+
+  it("rejects a legacy name from another catalog", () => {
+    expect(leaf).toBeDefined();
+    if (!leaf) throw new Error("expected a collection node");
+    expect(collectionMatchesSavedName(leaf, "other.data.users", "ecommerce")).toBe(false);
   });
 });
