@@ -76,9 +76,8 @@ public class AlertRuleService extends AbstractService<AlertRuleEntity, AlertRule
      */
     @Override
     public void delete(long id) {
-        AlertRuleEntity rule = em.find(AlertRuleEntity.class, id);
-        if (rule != null) {
-            ruleDeletedEvent.fire(new AlertRuleDeleted(rule));
+        if (em.find(AlertRuleEntity.class, id) != null) {
+            ruleDeletedEvent.fire(new AlertRuleDeleted(id));
             // write what the observers changed before the rule row goes away, otherwise the delete below
             // runs first and an event update then fails its foreign key to the rule
             em.flush();

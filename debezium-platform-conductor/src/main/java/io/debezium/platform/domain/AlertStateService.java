@@ -69,7 +69,10 @@ public class AlertStateService extends AbstractService<AlertStateEntity, AlertSt
      * rule, so nothing would resolve their firing events afterwards.
      */
     void onAlertRuleDeleted(@Observes AlertRuleDeleted event) {
-        AlertRuleEntity rule = event.rule();
+        AlertRuleEntity rule = em.find(AlertRuleEntity.class, event.ruleId());
+        if (rule == null) {
+            return;
+        }
         Instant now = Instant.now();
         for (AlertStateEntity state : findByRuleId(rule.getId())) {
             if (state.getState() != AlertStateValue.OK) {

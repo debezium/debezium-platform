@@ -20,17 +20,17 @@ import io.debezium.platform.environment.notifications.AlertNotification;
  * <p>Delivery observes this event with {@code @Observes(during = TransactionPhase.AFTER_SUCCESS)} so
  * that notifications are sent only after the state write has committed: a failing delivery cannot
  * roll the transition back, and no phantom notification is sent for a transition that never
- * committed. The event carries a fully detached snapshot ({@code notification} plus the target
- * {@code channels}) built while the persistence context was still open, so delivery can run on a
- * worker thread without touching lazy JPA associations.</p>
+ * committed. The event carries only the detached {@code notification} payload and target
+ * {@code channelIds}, so delivery can load fresh channel state on a worker thread without touching
+ * lazy JPA associations across transaction boundaries.</p>
  *
  * @param notification the detached notification payload
- * @param channels     the target channels captured at transition time (may include disabled ones)
+ * @param channelIds   the IDs of the target channels captured at transition time
  */
-public record AlertNotificationReady(AlertNotification notification, List<NotificationChannelEntity> channels) {
+public record AlertNotificationReady(AlertNotification notification, List<Long> channelIds) {
 
     /**
-     * Builds a detached snapshot from the persisted rule and event. Must be called within the
+     * Builds a detached event from the persisted rule and event. Must be called within the
      * transaction that persisted the transition so the lazy {@code channels} association is
      * initialized before the persistence context closes.
      */
@@ -48,6 +48,9 @@ public record AlertNotificationReady(AlertNotification notification, List<Notifi
                 event.getMessage(),
                 event.getFiredAt(),
                 event.getResolvedAt());
-        return new AlertNotificationReady(notification, List.copyOf(rule.getChannels()));
+        List<Long> channelIds = rule.getChannels().stream()
+                .map(NotificationChannelEntity::getId)
+                .toList();
+        return new AlertNotificationReady(notification, channelIds);
     }
 }

@@ -5,10 +5,14 @@
  */
 package io.debezium.platform.domain.alert;
 
+import java.util.List;
+
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.enterprise.event.TransactionPhase;
 import jakarta.enterprise.inject.Instance;
+import jakarta.persistence.EntityManager;
+import jakarta.transaction.Transactional;
 
 import org.jboss.logging.Logger;
 
@@ -26,10 +30,12 @@ public class NotificationDispatcher {
     private static final String STATE_RESOLVED = "RESOLVED";
 
     private final Instance<Notifier> notifiers;
+    private final EntityManager em;
     private final Vertx vertx;
 
-    public NotificationDispatcher(Instance<Notifier> notifiers, Vertx vertx) {
+    public NotificationDispatcher(Instance<Notifier> notifiers, EntityManager em, Vertx vertx) {
         this.notifiers = notifiers;
+        this.em = em;
         this.vertx = vertx;
     }
 
@@ -39,7 +45,7 @@ public class NotificationDispatcher {
      * the transaction-completion / alert evaluation thread.
      */
     void onNotificationReady(@Observes(during = TransactionPhase.AFTER_SUCCESS) AlertNotificationReady ready) {
-        if (ready.channels().isEmpty()) {
+        if (ready.channelIds().isEmpty()) {
             return;
         }
         String state = ready.notification().resolvedAt() == null ? STATE_FIRED : STATE_RESOLVED;
@@ -50,11 +56,15 @@ public class NotificationDispatcher {
         vertx.executeBlocking(() -> {
             deliver(ready);
             return null;
-        }, false);
+        }, false).onFailure(e -> LOGGER.errorv(e,
+                "Failed to dispatch alert notification for rule ''{0}'' on pipeline ''{1}''",
+                ready.notification().ruleName(), ready.notification().pipelineId()));
     }
 
     void deliver(AlertNotificationReady ready) {
-        for (NotificationChannelEntity channel : ready.channels()) {
+        List<NotificationChannelEntity> channels = loadChannels(ready.channelIds());
+
+        for (NotificationChannelEntity channel : channels) {
             if (!channel.isEnabled()) {
                 continue;
             }
@@ -73,6 +83,14 @@ public class NotificationDispatcher {
                 LOGGER.errorv(e, "Error dispatching to channel ''{0}''", channel.getName());
             }
         }
+    }
+
+    @Transactional
+    List<NotificationChannelEntity> loadChannels(List<Long> channelIds) {
+        return em.createQuery(
+                "SELECT c FROM notification_channel c WHERE c.id IN :ids", NotificationChannelEntity.class)
+                .setParameter("ids", channelIds)
+                .getResultList();
     }
 
     private Notifier findNotifier(ChannelType type) {
